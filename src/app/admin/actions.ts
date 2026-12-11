@@ -2,6 +2,7 @@
 
 import { clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
+import { getAppUrl } from "@/lib/app-url";
 import { requireAdmin } from "@/lib/current-user";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/drizzle";
@@ -23,7 +24,7 @@ export async function inviteUser(_prev: InviteState, formData: FormData): Promis
     const client = await clerkClient();
     await client.invitations.createInvitation({
       emailAddress: email,
-      redirectUrl: `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/sign-up`,
+      redirectUrl: `${await getAppUrl()}/sign-up`,
       ignoreExisting: true,
     });
   } catch (e) {
@@ -205,7 +206,7 @@ async function inviteViaEmail(c: TtiCandidate): Promise<LinkState> {
   const client = await clerkClient();
   await client.invitations.createInvitation({
     emailAddress: c.email,
-    redirectUrl: `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/sign-up`,
+    redirectUrl: `${await getAppUrl()}/sign-up`,
     ignoreExisting: true,
     publicMetadata: { ttiRespondentId: c.passwd, displayName: c.displayName },
   });
