@@ -4,9 +4,9 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { getAppUrl } from "@/lib/app-url";
 import { requireAdmin } from "@/lib/current-user";
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import { db } from "@/lib/drizzle";
-import { assessmentLinks, profiles, users } from "@/db/schema";
+import { assessmentLinks, groups, invitations, profiles, users } from "@/db/schema";
 import { autoLinkByEmail, linkManually, refreshResults, unlink } from "@/lib/assessment/service";
 import { tti } from "@/lib/assessment/tti-client";
 
@@ -40,6 +40,38 @@ export async function revokeInvitation(formData: FormData) {
   const client = await clerkClient();
   await client.invitations.revokeInvitation(String(formData.get("id")));
   revalidatePath("/admin");
+}
+
+// Permanently removes a user: their Clerk account and every row of their data.
+export async function deleteUser(_prev: LinkState, formData: FormData): Promise<LinkState> {
+  const admin = await requireAdmin();
+  try {
+    const user = await targetUser(formData);
+    if (user.id === admin.id) return { ok: false, message: "You can't delete your own account." };
+
+    // Remove the sign-in account first; a missing Clerk user (already deleted) is fine.
+    const client = await clerkClient();
+    try {
+      await client.users.deleteUser(user.clerkUserId);
+    } catch (e) {
+      if ((e as { status?: number }).status !== 404) throw e;
+    }
+
+    await db.transaction(async (tx) => {
+      // Owned groups and invites they sent have no cascade; groups cascade to their members/invites.
+      await tx.delete(groups).where(eq(groups.ownerId, user.id));
+      await tx.delete(invitations).where(
+        or(eq(invitations.invitedByUserId, user.id), eq(invitations.inviteeEmail, user.email.toLowerCase())),
+      );
+      // Cascades: profile, assessment link + results, group memberships, result access grants.
+      await tx.delete(users).where(eq(users.id, user.id));
+    });
+
+    revalidatePath("/admin");
+    return { ok: true, message: "User deleted." };
+  } catch (e) {
+    return fail(e);
+  }
 }
 
 // ---- TTI assessment linking ----

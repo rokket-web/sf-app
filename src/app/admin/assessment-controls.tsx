@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import {
   submitTtiUser,
   autoLinkUser,
+  deleteUser,
   manualLinkUser,
   refreshUserResults,
   searchTti,
@@ -20,11 +21,12 @@ function Msg({ state }: { state: LinkState }) {
   return <p className={`text-xs ${state.ok ? "text-green-600" : "text-red-600"}`}>{state.message}</p>;
 }
 
-export function UserAssessmentControls({ userId, linkedTo }: { userId: string; linkedTo: string | null }) {
+export function UserAssessmentControls({ userId, email, linkedTo }: { userId: string; email: string; linkedTo: string | null }) {
   const [autoState, autoAction, autoPending] = useActionState<LinkState, FormData>(autoLinkUser, null);
   const [manualState, manualAction, manualPending] = useActionState<LinkState, FormData>(manualLinkUser, null);
   const [unlinkState, unlinkAction] = useActionState<LinkState, FormData>(unlinkUser, null);
   const [refreshState, refreshAction, refreshPending] = useActionState<LinkState, FormData>(refreshUserResults, null);
+  const [deleteState, deleteAction, deletePending] = useActionState<LinkState, FormData>(deleteUser, null);
 
   return (
     <div className="space-y-2">
@@ -55,7 +57,24 @@ export function UserAssessmentControls({ userId, linkedTo }: { userId: string; l
             </form>
           </>
         )}
+        <form
+          action={deleteAction}
+          onSubmit={(e) => {
+            if (
+              !window.confirm(
+                `Delete ${email}?\n\nThis permanently deletes their account and ALL of their data: profile, linked assessment and results, group memberships, groups they own (and those groups' members and invitations), and access grants.\n\nThis cannot be undone.`,
+              )
+            )
+              e.preventDefault();
+          }}
+        >
+          <input type="hidden" name="userId" value={userId} />
+          <button className={`${btn} !border-red-600 text-red-600`} disabled={deletePending}>
+            {deletePending ? "Deleting…" : "Delete user"}
+          </button>
+        </form>
       </div>
+      <Msg state={deleteState} />
       <Msg state={autoState} />
       <Msg state={manualState} />
       <Msg state={refreshState} />

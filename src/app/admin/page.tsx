@@ -74,7 +74,7 @@ async function ManageUsers() {
                     : "Not linked to TTI"}
                 </span>
               </div>
-              <UserAssessmentControls userId={u.id} linkedTo={u.assessmentLink?.ttiExternalId ?? null} />
+              <UserAssessmentControls userId={u.id} email={u.email} linkedTo={u.assessmentLink?.ttiExternalId ?? null} />
             </li>
           ))}
         </ul>
