@@ -82,6 +82,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
       isMe: m.userId === me.id,
       axes: a,
       sector: sectorForPosition(o.disc.wheelPos.natural) ?? sectorOf(a),
+      photoUrl: m.userId === me.id || m.user.profile?.visibility !== "private" ? m.user.profile?.photoUrl : null,
     });
   });
 

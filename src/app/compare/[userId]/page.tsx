@@ -51,7 +51,12 @@ export default async function ComparePage({
   // Same response for "no such user" and "not shared with you", so existence isn't revealed.
   if (theirs.status === "forbidden") notFound();
 
-  const profile = await db.query.profiles.findFirst({ where: eq(profiles.userId, userId) });
+  const [profile, myProfile] = await Promise.all([
+    db.query.profiles.findFirst({ where: eq(profiles.userId, userId) }),
+    db.query.profiles.findFirst({ where: eq(profiles.userId, me.id) }),
+  ]);
+  // Their photo is shown on the compass only if their profile isn't private.
+  const themPhoto = profile && profile.visibility !== "private" ? profile.photoUrl : null;
   const name = profile?.displayName ?? "Them";
 
   // The brief has its own header, so the page title only shows when there is no brief.
@@ -75,8 +80,8 @@ export default async function ComparePage({
       </p>
     );
   } else {
-    const you = { name: "You", disc: mine.disc };
-    const them = { name, disc: theirs.disc };
+    const you = { name: "You", disc: mine.disc, photoUrl: myProfile?.photoUrl };
+    const them = { name, disc: theirs.disc, photoUrl: themPhoto };
     body = (
       <>
         <Brief you={you} them={them} themSections={themSections} />

@@ -2,10 +2,11 @@ import type { DiscView } from "@/lib/assessment/access";
 import type { TtiReportSection } from "@/lib/assessment/types";
 import { PACE_SUMMARY, adaptationCopy } from "@/lib/brief/content";
 import { CHECKIN_SAFETY_NOTE, adviceFor, profileSummary, sectionLabel, type AdviceSnippet } from "@/lib/brief/advice";
+import { CX, CY, R, RING_R, CompassMarker, placeOnRing } from "./compass-marker";
 import { sectorForPosition } from "../results/compass";
 import { SECTORS, adaptationLoad, pairing, styleProfile, type StyleProfile } from "@/lib/brief/style";
 
-type Person = { name: string; disc: DiscView };
+type Person = { name: string; disc: DiscView; photoUrl?: string | null };
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 const initials = (name: string) =>
@@ -46,14 +47,12 @@ export const SECTOR_LABEL_POS: Record<(typeof SECTORS)[number], { x: number; y: 
   Accurate: { x: 142, y: 90 },
 };
 
-export const CX = 220;
-export const CY = 170;
-export const R = 120;
+export { CX, CY, R };
 
-function Compass({ you, them }: { you: StyleProfile; them: StyleProfile }) {
-  const pt = (p: StyleProfile) => ({ x: CX + p.axes.x * R, y: CY - p.axes.y * R });
-  const a = pt(you);
-  const b = pt(them);
+function Compass({ you, them, youPhoto, themPhoto }: { you: StyleProfile; them: StyleProfile; youPhoto?: string | null; themPhoto?: string | null }) {
+  const [{ x: ax, y: ay }, { x: bx, y: by }] = placeOnRing([you, them]);
+  const a = { x: ax, y: ay };
+  const b = { x: bx, y: by };
   // Put each name on the side away from the other dot so labels don't collide.
   const youLeft = a.x <= b.x;
 
@@ -66,7 +65,7 @@ function Compass({ you, them }: { you: StyleProfile; them: StyleProfile }) {
     >
       <g fill="none" stroke="currentColor" strokeOpacity="0.2">
         <circle cx={CX} cy={CY} r={R} />
-        <circle cx={CX} cy={CY} r={R / 2} />
+        <circle cx={CX} cy={CY} r={RING_R} />
         <line x1={CX} y1={CY - R} x2={CX} y2={CY + R} />
         <line x1={CX - R} y1={CY} x2={CX + R} y2={CY} />
       </g>
@@ -93,11 +92,11 @@ function Compass({ you, them }: { you: StyleProfile; them: StyleProfile }) {
         })}
       </g>
       <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--them)" strokeWidth="1" strokeDasharray="3 3" opacity="0.6" />
-      <circle cx={a.x} cy={a.y} r="10" fill="var(--you)" />
-      <circle cx={b.x} cy={b.y} r="10" fill="var(--them)" />
+      <CompassMarker id="you" x={a.x} y={a.y} color="var(--you)" photoUrl={youPhoto} />
+      <CompassMarker id="them" x={b.x} y={b.y} color="var(--them)" photoUrl={themPhoto} />
       <g fontSize="15" fontWeight="700">
-        <text x={a.x} y={a.y + 28} textAnchor={youLeft ? "end" : "start"} fill="var(--you)">You</text>
-        <text x={b.x} y={b.y + 28} textAnchor={youLeft ? "start" : "end"} fill="var(--them)">Them</text>
+        <text x={a.x} y={a.y + 32} textAnchor={youLeft ? "end" : "start"} fill="var(--you)">You</text>
+        <text x={b.x} y={b.y + 32} textAnchor={youLeft ? "start" : "end"} fill="var(--them)">Them</text>
       </g>
     </svg>
   );
@@ -308,7 +307,7 @@ export function Brief({ you, them, themSections }: { you: Person; them: Person; 
       )}
 
       <Section title="OXYGEN compass — you & them">
-        <Compass you={y} them={t} />
+        <Compass you={y} them={t} youPhoto={you.photoUrl} themPhoto={them.photoUrl} />
         <Legend
           items={[
             { color: "var(--you)", text: `You — ${y.sector}` },
