@@ -119,6 +119,10 @@ export const assessmentLinksRelations = relations(assessmentLinks, ({ many }) =>
   results: many(assessmentResults),
 }));
 
+export const assessmentResultsRelations = relations(assessmentResults, ({ one }) => ({
+  link: one(assessmentLinks, { fields: [assessmentResults.linkId], references: [assessmentLinks.id] }),
+}));
+
 export const resultAccessGrantsRelations = relations(resultAccessGrants, ({ one }) => ({
   owner: one(users, { fields: [resultAccessGrants.ownerId], references: [users.id] }),
   viewer: one(users, { fields: [resultAccessGrants.viewerId], references: [users.id] }),
