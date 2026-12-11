@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "./drizzle";
 import { assessmentLinks, profiles, users } from "@/db/schema";
 
@@ -22,6 +22,19 @@ export const getRealUser = cache(async () => {
   const clerkUser = await currentUser();
   const email = clerkUser?.primaryEmailAddress?.emailAddress;
   if (!clerkUser || !email) return null;
+
+  // An admin may have already set this person up (TTI link, groups, etc.) under a different sign-in
+  // identity. If their verified email matches an existing record, adopt it instead of creating a blank one.
+  if (clerkUser.primaryEmailAddress?.verification?.status === "verified") {
+    const match = await db.query.users.findFirst({
+      where: sql`lower(${users.email}) = ${email.toLowerCase()}`,
+      orderBy: (u, { asc }) => asc(u.createdAt),
+    });
+    const [adopted] = match
+      ? await db.update(users).set({ clerkUserId: userId }).where(eq(users.id, match.id)).returning()
+      : [];
+    if (adopted) return adopted;
+  }
 
   const isSuperAdmin =
     !!process.env.SUPER_ADMIN_EMAIL &&
