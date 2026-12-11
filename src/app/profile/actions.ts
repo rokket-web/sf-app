@@ -4,7 +4,8 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/drizzle";
-import { getCurrentUser } from "@/lib/current-user";
+import { redirect } from "next/navigation";
+import { getCurrentUser, getRealUser } from "@/lib/current-user";
 import { profiles, resultAccessGrants, users } from "@/db/schema";
 
 export type ProfileState = { ok: boolean; message: string } | null;
@@ -17,48 +18,86 @@ const clean = (v: FormDataEntryValue | null, max: number) => {
   return s || null;
 };
 
-export async function saveProfile(_prev: ProfileState, formData: FormData): Promise<ProfileState> {
-  const user = await getCurrentUser();
-  if (!user) return { ok: false, message: "Not signed in." };
+const AFFILIATIONS = ["military", "first_responder", "civilian"] as const;
+
+// Validates the whole profile form (every field is required) and saves it. Returns an error message, or null on success.
+async function applyProfile(
+  user: { id: string; clerkUserId: string },
+  formData: FormData,
+  extra: { onboardedAt?: Date } = {},
+): Promise<string | null> {
+  const existing = await db.query.profiles.findFirst({ where: eq(profiles.userId, user.id) });
 
   const displayName = clean(formData.get("displayName"), 100);
-  if (!displayName) return { ok: false, message: "Display name is required." };
-
+  const bio = clean(formData.get("bio"), 1000);
+  const contactEmail = clean(formData.get("contactEmail"), 200);
+  const contactPhone = clean(formData.get("contactPhone"), 50);
   const visibility = String(formData.get("visibility"));
-  if (!VISIBILITIES.includes(visibility as (typeof VISIBILITIES)[number])) {
-    return { ok: false, message: "Invalid visibility." };
+  const affiliation = String(formData.get("affiliation"));
+
+  if (!displayName) return "Display name is required.";
+  if (!bio) return "Bio is required.";
+  if (!contactEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) return "A valid contact email is required.";
+  if (!contactPhone) return "Contact phone is required.";
+  if (!VISIBILITIES.includes(visibility as (typeof VISIBILITIES)[number])) return "Choose who can see your profile.";
+  if (!AFFILIATIONS.includes(affiliation as (typeof AFFILIATIONS)[number])) {
+    return "Choose Military, First Responder or Civilian.";
   }
 
-  const values = {
-    displayName,
-    bio: clean(formData.get("bio"), 1000),
-    contactEmail: clean(formData.get("contactEmail"), 200),
-    contactPhone: clean(formData.get("contactPhone"), 50),
-    visibility: visibility as (typeof VISIBILITIES)[number],
-    updatedAt: new Date(),
-  };
-
   const photo = formData.get("photo");
+  const hasNewPhoto = photo instanceof File && photo.size > 0;
+  if (!hasNewPhoto && !existing?.photoUrl) return "A profile photo is required.";
+
   let photoUrl: string | undefined;
-  if (photo instanceof File && photo.size > 0) {
-    if (!photo.type.startsWith("image/")) return { ok: false, message: "Photo must be an image." };
-    if (photo.size > MAX_PHOTO_BYTES) return { ok: false, message: "Photo must be under 5 MB." };
+  if (hasNewPhoto) {
+    if (!photo.type.startsWith("image/")) return "Photo must be an image.";
+    if (photo.size > MAX_PHOTO_BYTES) return "Photo must be under 5 MB.";
     try {
       const client = await clerkClient();
       const updated = await client.users.updateUserProfileImage(user.clerkUserId, { file: photo });
       photoUrl = updated.imageUrl;
     } catch (e) {
-      return { ok: false, message: `Photo upload failed: ${(e as Error).message}` };
+      return `Photo upload failed: ${(e as Error).message}`;
     }
   }
 
   await db
     .update(profiles)
-    .set({ ...values, ...(photoUrl ? { photoUrl } : {}) })
+    .set({
+      displayName,
+      bio,
+      contactEmail,
+      contactPhone,
+      visibility: visibility as (typeof VISIBILITIES)[number],
+      affiliation: affiliation as (typeof AFFILIATIONS)[number],
+      updatedAt: new Date(),
+      ...(photoUrl ? { photoUrl } : {}),
+      ...extra,
+    })
     .where(eq(profiles.userId, user.id));
+  return null;
+}
+
+export async function saveProfile(_prev: ProfileState, formData: FormData): Promise<ProfileState> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Not signed in." };
+
+  const error = await applyProfile(user, formData);
+  if (error) return { ok: false, message: error };
 
   revalidatePath("/profile");
   return { ok: true, message: "Profile saved." };
+}
+
+// First-login onboarding: same form, then the account is marked as onboarded.
+export async function completeOnboarding(_prev: ProfileState, formData: FormData): Promise<ProfileState> {
+  const user = await getRealUser();
+  if (!user) return { ok: false, message: "Not signed in." };
+
+  const error = await applyProfile(user, formData, { onboardedAt: new Date() });
+  if (error) return { ok: false, message: error };
+
+  redirect("/landing");
 }
 
 // ---- Per-user consent for assessment results ----

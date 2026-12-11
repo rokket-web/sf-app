@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Show, UserButton } from "@clerk/nextjs";
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/lib/drizzle";
-import { getCurrentUser, getRealUser, getViewAs, impersonationEnabled } from "@/lib/current-user";
+import { getCurrentUser, getRealUser, getViewAs, impersonationEnabled, needsOnboarding } from "@/lib/current-user";
 import { users } from "@/db/schema";
 import { stopViewAs } from "@/app/view-as/actions";
 import { ViewAsPicker } from "./view-as-picker";
@@ -59,7 +59,8 @@ function NavLink({ href, icon, children }: { href: string; icon: keyof typeof IC
 export async function Nav() {
   const real = await getRealUser();
   const viewAs = await getViewAs(real);
-  const user = await getCurrentUser();
+  // While onboarding, show no app links: just the logo and the account menu.
+  const user = (await needsOnboarding()) ? null : await getCurrentUser();
 
   // The switcher is for real admins only, and only when ALLOW_IMPERSONATION=true.
   const canSwitch = impersonationEnabled() && !!real?.isAdmin;

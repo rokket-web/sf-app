@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { saveProfile, type ProfileState } from "./actions";
+import { completeOnboarding, saveProfile, type ProfileState } from "./actions";
 
 type Props = {
   profile: {
@@ -11,14 +11,19 @@ type Props = {
     contactEmail: string | null;
     contactPhone: string | null;
     visibility: "private" | "group_members" | "public";
+    affiliation: "military" | "first_responder" | "civilian" | null;
   };
+  onboarding?: boolean;
 };
 
 const input =
   "w-full rounded border border-black/20 px-3 py-2 dark:border-white/30 dark:bg-transparent";
 
-export function ProfileForm({ profile }: Props) {
-  const [state, action, pending] = useActionState<ProfileState, FormData>(saveProfile, null);
+export function ProfileForm({ profile, onboarding = false }: Props) {
+  const [state, action, pending] = useActionState<ProfileState, FormData>(
+    onboarding ? completeOnboarding : saveProfile,
+    null,
+  );
 
   return (
     <form action={action} className="space-y-4">
@@ -31,7 +36,7 @@ export function ProfileForm({ profile }: Props) {
         )}
         <label className="text-sm">
           Photo (max 5 MB)
-          <input name="photo" type="file" accept="image/*" className="mt-1 block" />
+          <input name="photo" type="file" accept="image/*" required={!profile.photoUrl} className="mt-1 block" />
         </label>
       </div>
 
@@ -42,23 +47,35 @@ export function ProfileForm({ profile }: Props) {
 
       <label className="block">
         <span className="text-sm">Bio</span>
-        <textarea name="bio" rows={4} defaultValue={profile.bio ?? ""} className={input} />
+        <textarea name="bio" rows={4} required defaultValue={profile.bio ?? ""} className={input} />
       </label>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className="text-sm">Contact email</span>
-          <input name="contactEmail" type="email" defaultValue={profile.contactEmail ?? ""} className={input} />
+          <input name="contactEmail" type="email" required defaultValue={profile.contactEmail ?? ""} className={input} />
         </label>
         <label className="block">
           <span className="text-sm">Contact phone</span>
-          <input name="contactPhone" type="tel" defaultValue={profile.contactPhone ?? ""} className={input} />
+          <input name="contactPhone" type="tel" required defaultValue={profile.contactPhone ?? ""} className={input} />
         </label>
       </div>
 
       <label className="block">
+        <span className="text-sm">I am</span>
+        <select name="affiliation" required defaultValue={profile.affiliation ?? ""} className={input}>
+          <option value="" disabled>
+            Select…
+          </option>
+          <option value="military">Military</option>
+          <option value="first_responder">First Responder</option>
+          <option value="civilian">Civilian</option>
+        </select>
+      </label>
+
+      <label className="block">
         <span className="text-sm">Who can see my profile</span>
-        <select name="visibility" defaultValue={profile.visibility} className={input}>
+        <select name="visibility" required defaultValue={profile.visibility} className={input}>
           <option value="private">Only me</option>
           <option value="group_members">Members of my groups</option>
           <option value="public">Everyone</option>
@@ -70,7 +87,7 @@ export function ProfileForm({ profile }: Props) {
           disabled={pending}
           className="rounded bg-primary px-4 py-2 text-white hover:brightness-110 disabled:opacity-50"
         >
-          {pending ? "Saving…" : "Save"}
+          {pending ? "Saving…" : onboarding ? "Finish setup" : "Save"}
         </button>
         {state && (
           <p role="status" className={state.ok ? "text-green-600" : "text-red-600"}>

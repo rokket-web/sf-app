@@ -45,3 +45,19 @@ export type TtiReportSection = {
 };
 
 export type TtiFullReport = { report: { sections: TtiReportSection[] } };
+
+// One row of GET /reports?respondent_passwd=... (reportview.id is the report type).
+export type TtiReportListItem = {
+  id: number;
+  report_date: string;
+  respondent?: { passwd?: string };
+  reportview?: { id?: number | string };
+};
+
+// TTI report type ids on our account.
+export const REPORTVIEW_OXYGEN_PROFILE = 6984; // "Oxygen Profile"
+export const REPORTVIEW_OXYGEN_STANDARD = 7118; // "Oxygen Profile - Standard Version"
+
+// Work groups use the standard version, personal groups use the other (Oxygen Profile).
+export type ResultContext = "work" | "personal";
+export const parseContext = (v: unknown): ResultContext | null => (v === "work" || v === "personal" ? v : null);

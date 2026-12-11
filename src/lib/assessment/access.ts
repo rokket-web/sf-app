@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/drizzle";
 import { assessmentLinks, assessmentResults, resultAccessGrants } from "@/db/schema";
-import { refreshResults } from "./service";
-import type { DiscScores, TtiReportSection } from "./types";
+import { pickVariant, refreshResults } from "./service";
+import type { DiscScores, ResultContext, TtiReportSection } from "./types";
 
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
@@ -75,42 +75,44 @@ export type ResultsOutcome =
   | { status: "not_linked" }
   | { status: "unavailable"; reason: string };
 
-// Returns cached DISC results for `ownerId` if `viewerId` may see them.
+const loadRows = (linkId: string) => db.query.assessmentResults.findMany({ where: eq(assessmentResults.linkId, linkId) });
+const isStale = (rows: { fetchedAt: Date }[]) =>
+  rows.length === 0 || rows.some((r) => Date.now() - r.fetchedAt.getTime() > STALE_AFTER_MS);
+
+// Returns cached DISC results for `ownerId` if `viewerId` may see them, using the report that matches `context`
+// (work = Oxygen Profile - Standard Version, personal = Oxygen Profile; either one if that is all they have).
 // Refreshes from TTI when missing or older than 24h; falls back to stale cache if TTI fails.
-export async function getDiscResults(viewerId: string, ownerId: string): Promise<ResultsOutcome> {
+export async function getDiscResults(viewerId: string, ownerId: string, context: ResultContext): Promise<ResultsOutcome> {
   if (!(await canViewResults(viewerId, ownerId))) return { status: "forbidden" };
 
   const link = await db.query.assessmentLinks.findFirst({ where: eq(assessmentLinks.userId, ownerId) });
   if (!link) return { status: "not_linked" };
 
-  let cached = await db.query.assessmentResults.findFirst({ where: eq(assessmentResults.linkId, link.id) });
-  const stale = !cached || Date.now() - cached.fetchedAt.getTime() > STALE_AFTER_MS;
-
-  if (stale) {
+  let rows = await loadRows(link.id);
+  if (isStale(rows)) {
     try {
       await refreshResults(ownerId);
-      cached = await db.query.assessmentResults.findFirst({ where: eq(assessmentResults.linkId, link.id) });
+      rows = await loadRows(link.id);
     } catch (e) {
       // The provider's error text can name the vendor, so it is logged rather than shown to people.
       console.error("Assessment refresh failed:", (e as Error).message);
-      if (!cached) return { status: "unavailable", reason: "Please try again later." };
+      if (rows.length === 0) return { status: "unavailable", reason: "Please try again later." };
     }
   }
 
+  const cached = pickVariant(rows, context);
   const disc = cached ? toDiscView(cached.data, cached.fetchedAt) : null;
   return disc ? { status: "ok", disc } : { status: "unavailable", reason: "No DISC results in this report." };
 }
 
 // Written report for `ownerId`, if `viewerId` may see their results (themselves, or granted per user).
-export async function getReportSections(viewerId: string, ownerId: string): Promise<TtiReportSection[] | null> {
+export async function getReportSections(viewerId: string, ownerId: string, context: ResultContext): Promise<TtiReportSection[] | null> {
   if (!(await canViewResults(viewerId, ownerId))) return null;
   const link = await db.query.assessmentLinks.findFirst({ where: eq(assessmentLinks.userId, ownerId) });
   if (!link) return null;
 
   const read = async () =>
-    (await db.query.assessmentResults.findFirst({ where: eq(assessmentResults.linkId, link.id) }))?.data as
-      | { report?: { sections?: TtiReportSection[] } }
-      | undefined;
+    pickVariant(await loadRows(link.id), context)?.data as { report?: { sections?: TtiReportSection[] } } | undefined;
 
   let data = await read();
   if (!data?.report?.sections) {
@@ -126,4 +128,4 @@ export async function getReportSections(viewerId: string, ownerId: string): Prom
   return Array.isArray(sections) ? sections : null;
 }
 
-export const getMyReportSections = (userId: string) => getReportSections(userId, userId);
+export const getMyReportSections = (userId: string, context: ResultContext) => getReportSections(userId, userId, context);

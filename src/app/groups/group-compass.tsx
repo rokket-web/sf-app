@@ -62,9 +62,9 @@ function place(members: CompassMember[]) {
   return dots;
 }
 
-export function GroupCompass({ groupId, members, notShared }: { groupId: string; members: CompassMember[]; notShared: string[] }) {
+export function GroupCompass({ groupId, groupType, members, notShared }: { groupId: string; groupType: "work" | "personal"; members: CompassMember[]; notShared: string[] }) {
   const dots = place(members);
-  const hrefFor = (m: CompassMember) => (m.isMe ? "/results" : `/compare/${m.id}?from=${groupId}`);
+  const hrefFor = (m: CompassMember) => (m.isMe ? `/results?context=${groupType}` : `/compare/${m.id}?from=${groupId}`);
 
   return (
     <div className="space-y-4">

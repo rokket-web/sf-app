@@ -94,7 +94,7 @@ export async function autoLinkUser(_prev: LinkState, formData: FormData): Promis
     const outcome = await autoLinkByEmail(user.id, user.email);
     revalidatePath("/admin");
     if (outcome.status === "linked") return { ok: true, message: `Linked to ${outcome.passwd}.` };
-    if (outcome.status === "none") return { ok: false, message: "No TTI respondent has this email. Link manually." };
+    if (outcome.status === "none") return { ok: false, message: "No OXYGEN by Stronger Families respondent has this email. Link manually." };
     return {
       ok: false,
       message: `${outcome.candidates.length} respondents share this email (${outcome.candidates
@@ -208,7 +208,7 @@ async function loadCandidate(formData: FormData): Promise<TtiCandidate> {
 
   const respondent = await tti.respondent(passwd);
   if (await db.query.assessmentLinks.findFirst({ where: eq(assessmentLinks.ttiExternalId, respondent.passwd) })) {
-    throw new Error("That TTI respondent is already linked to a user.");
+    throw new Error("That OXYGEN by Stronger Families respondent is already linked to a user.");
   }
   if (await db.query.users.findFirst({ where: eq(users.email, email) })) {
     throw new Error("That email already has an account. Use Auto-link on their user row instead.");
@@ -243,7 +243,7 @@ async function inviteViaEmail(c: TtiCandidate): Promise<LinkState> {
     publicMetadata: { ttiRespondentId: c.passwd, displayName: c.displayName },
   });
   revalidatePath("/admin");
-  return { ok: true, message: `Invitation sent to ${c.email}. Their TTI results link automatically when they sign up.` };
+  return { ok: true, message: `Invitation sent to ${c.email}. Their OXYGEN by Stronger Families results link automatically when they sign up.` };
 }
 
 // Add to Users: creates the account right now (no email is sent), links the TTI respondent

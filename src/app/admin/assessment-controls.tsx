@@ -131,7 +131,7 @@ export function TtiSearch() {
           className="flex-1 rounded border border-black/20 px-3 py-2 dark:border-white/30 dark:bg-transparent"
         />
         <button disabled={pending} className="rounded border border-black/20 px-3 py-2 disabled:opacity-50 dark:border-white/30">
-          {pending ? "Searching…" : "Search TTI"}
+          {pending ? "Searching…" : "Search OXYGEN by Stronger Families"}
         </button>
       </form>
       {state?.message && <p className="text-sm opacity-70">{state.message}</p>}

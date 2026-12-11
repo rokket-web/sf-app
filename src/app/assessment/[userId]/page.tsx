@@ -6,17 +6,39 @@ import { getCurrentUser } from "@/lib/current-user";
 import { getDiscResults, getReportSections } from "@/lib/assessment/access";
 import { profiles } from "@/db/schema";
 import { AssessmentBody } from "../../results/assessment-body";
+import { ChooseContext } from "@/components/choose-context";
+import { parseContext } from "@/lib/assessment/types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function ViewAssessmentPage({ params }: { params: Promise<{ userId: string }> }) {
+export default async function ViewAssessmentPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ userId: string }>;
+  searchParams: Promise<{ context?: string }>;
+}) {
   const { userId } = await params;
   const me = await getCurrentUser();
   if (!me) redirect("/sign-in");
   if (userId === me.id) redirect("/results");
   if (!UUID.test(userId)) notFound();
 
-  const outcome = await getDiscResults(me.id, userId);
+  const context = parseContext((await searchParams).context);
+  if (!context) {
+    return (
+      <ChooseContext
+        title="View assessment"
+        back={
+          <Link href="/groups" className="text-sm underline">
+            ← Groups
+          </Link>
+        }
+      />
+    );
+  }
+
+  const outcome = await getDiscResults(me.id, userId, context);
   // Same response for "no such user" and "not shared with you", so existence isn't revealed.
   if (outcome.status === "forbidden") notFound();
 
@@ -39,7 +61,7 @@ export default async function ViewAssessmentPage({ params }: { params: Promise<{
     );
   }
 
-  const sections = await getReportSections(me.id, userId);
+  const sections = await getReportSections(me.id, userId, context);
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 space-y-8 p-6">
@@ -51,7 +73,7 @@ export default async function ViewAssessmentPage({ params }: { params: Promise<{
         <p className="text-sm opacity-70">
           Shared with you by {name} · last synced <span className="data">{outcome.disc.fetchedAt.toLocaleDateString()}</span>
         </p>
-        <Link href={`/compare/${userId}`} className="inline-block rounded border border-black/20 px-3 py-1 text-sm dark:border-white/30">
+        <Link href={`/compare/${userId}?context=${context}`} className="inline-block rounded border border-black/20 px-3 py-1 text-sm dark:border-white/30">
           View comparison with mine
         </Link>
       </div>

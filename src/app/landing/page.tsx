@@ -10,7 +10,7 @@ export default async function Landing() {
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
 
-  const outcome = await getDiscResults(user.id, user.id);
+  const outcome = await getDiscResults(user.id, user.id, "personal");
   const natural = outcome.status === "ok" ? compassPoint(outcome.disc.wheelPos.natural) : undefined;
   const adapted = outcome.status === "ok" ? compassPoint(outcome.disc.wheelPos.adapted) : undefined;
 

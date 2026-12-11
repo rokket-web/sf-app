@@ -99,3 +99,11 @@ export async function requireAdmin() {
   if ((await getCurrentUser())?.id !== user.id) throw new Error("Forbidden");
   return user;
 }
+
+// True while the signed-in person (the real one, never a "view as" target) hasn't finished the onboarding form.
+export const needsOnboarding = cache(async () => {
+  const real = await getRealUser();
+  if (!real) return false;
+  const profile = await db.query.profiles.findFirst({ where: eq(profiles.userId, real.id) });
+  return !!profile && !profile.onboardedAt;
+});

@@ -65,7 +65,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
         .sort((a, b) => a.label.localeCompare(b.label))
     : [];
 
-  const outcomes = await Promise.all(group.members.map((m) => getDiscResults(me.id, m.userId)));
+  const outcomes = await Promise.all(group.members.map((m) => getDiscResults(me.id, m.userId, group.type)));
   const plotted: CompassMember[] = [];
   const notShared: string[] = [];
   group.members.forEach((m, i) => {
@@ -217,7 +217,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
         <p className="text-sm opacity-70">{group.type === "work" ? "Work group" : "Personal group"}</p>
       </div>
 
-      <GroupTabs compass={<GroupCompass groupId={groupId} members={plotted} notShared={notShared} />} manage={manage} />
+      <GroupTabs compass={<GroupCompass groupId={groupId} groupType={group.type} members={plotted} notShared={notShared} />} manage={manage} />
     </main>
   );
 }

@@ -7,12 +7,17 @@ import { getCurrentUser } from "@/lib/current-user";
 import { getDiscResults, getMyReportSections } from "@/lib/assessment/access";
 import { RefreshButton } from "./refresh-button";
 import { AssessmentBody } from "./assessment-body";
+import { ChooseContext } from "@/components/choose-context";
+import { parseContext } from "@/lib/assessment/types";
 
-export default async function ResultsPage() {
+export default async function ResultsPage({ searchParams }: { searchParams: Promise<{ context?: string }> }) {
   const me = await getCurrentUser();
   if (!me) redirect("/sign-in");
 
-  const outcome = await getDiscResults(me.id, me.id);
+  const context = parseContext((await searchParams).context);
+  if (!context) return <ChooseContext title="My assessment results" back={<BackLink />} />;
+
+  const outcome = await getDiscResults(me.id, me.id, context);
 
   if (outcome.status !== "ok") {
     return (
@@ -31,7 +36,7 @@ export default async function ResultsPage() {
   }
 
   const { disc } = outcome;
-  const sections = await getMyReportSections(me.id);
+  const sections = await getMyReportSections(me.id, context);
   const profile = await db.query.profiles.findFirst({ where: eq(profiles.userId, me.id) });
   const name = profile?.displayName ?? me.email;
 
@@ -39,14 +44,14 @@ export default async function ResultsPage() {
     <main className="mx-auto w-full max-w-3xl flex-1 space-y-8 p-6">
       <div className="space-y-2">
         <BackLink />
-        <h1 className="text-2xl font-semibold">My assessment results</h1>
+        <h1 className="text-2xl font-semibold">My assessment results · {context === "work" ? "Work" : "Personal"}</h1>
         <p className="text-sm opacity-70">
           Report dated{" "}
           <span className="data">{disc.reportDate ? new Date(disc.reportDate).toLocaleDateString() : "unknown"}</span> · last synced{" "}
           <span className="data">{disc.fetchedAt.toLocaleDateString()}</span>
         </p>
         <div className="flex flex-wrap items-center gap-4">
-          <a href="/api/my-report" target="_blank" rel="noopener" className="rounded bg-primary px-4 py-2 text-sm text-white hover:brightness-110">
+          <a href={`/api/my-report?context=${context}`} target="_blank" rel="noopener" className="rounded bg-primary px-4 py-2 text-sm text-white hover:brightness-110">
             Open full PDF report
           </a>
           {me.isAdmin && <RefreshButton />}

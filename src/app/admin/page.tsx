@@ -45,7 +45,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
 async function ManageUsers() {
   const allUsers = await db.query.users.findMany({
-    with: { profile: true, assessmentLink: { with: { result: true } } },
+    with: { profile: true, assessmentLink: { with: { results: true } } },
     orderBy: (u, { asc }) => asc(u.createdAt),
   });
 
@@ -67,11 +67,11 @@ async function ManageUsers() {
                 <span className="text-xs opacity-70">
                   {u.assessmentLink
                     ? `Linked ${u.assessmentLink.ttiExternalId}${
-                        u.assessmentLink.result
-                          ? ` · fetched ${u.assessmentLink.result.fetchedAt.toLocaleDateString()}`
+                        u.assessmentLink.results.length > 0
+                          ? ` · fetched ${new Date(Math.max(...u.assessmentLink.results.map((r) => r.fetchedAt.getTime()))).toLocaleDateString()}`
                           : " · no results yet"
                       }`
-                    : "Not linked to TTI"}
+                    : "Not linked to OXYGEN by Stronger Families"}
                 </span>
               </div>
               <UserAssessmentControls userId={u.id} email={u.email} linkedTo={u.assessmentLink?.ttiExternalId ?? null} />
@@ -81,9 +81,9 @@ async function ManageUsers() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-medium">Add a user from TTI</h2>
+        <h2 className="text-lg font-medium">Add a user from OXYGEN by Stronger Families</h2>
         <p className="text-sm opacity-70">
-          Search your TTI respondents by email or name. <strong>Add to Users</strong> creates their account now and
+          Search your OXYGEN by Stronger Families respondents by email or name. <strong>Add to Users</strong> creates their account now and
           imports their assessment results (no email is sent). <strong>Invite via Email</strong> sends them an
           invitation, and their assessment links when they sign up.
         </p>
@@ -102,8 +102,8 @@ async function Invites() {
       <section className="space-y-3">
         <h2 className="text-lg font-medium">Invite a user by email</h2>
         <p className="text-sm opacity-70">
-          For someone who isn&apos;t in TTI yet, or when you don&apos;t need their assessment linked. To invite
-          someone from TTI, use Manage users.
+          For someone who isn&apos;t in OXYGEN by Stronger Families yet, or when you don&apos;t need their assessment linked. To invite
+          someone from OXYGEN by Stronger Families, use Manage users.
         </p>
         <InviteForm />
       </section>
@@ -120,7 +120,7 @@ async function Invites() {
                 <li key={inv.id} className="flex items-center justify-between py-2">
                   <span>
                     {inv.emailAddress}
-                    {tti && <span className="ml-2 font-mono text-xs opacity-60">TTI {tti}</span>}
+                    {tti && <span className="ml-2 font-mono text-xs opacity-60">OXYGEN by Stronger Families {tti}</span>}
                   </span>
                   <form action={revokeInvitation}>
                     <input type="hidden" name="id" value={inv.id} />

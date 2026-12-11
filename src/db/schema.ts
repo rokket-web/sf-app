@@ -16,6 +16,7 @@ export const groupType = pgEnum("group_type", ["work", "personal"]);
 export const groupRole = pgEnum("group_role", ["owner", "member"]);
 export const inviteStatus = pgEnum("invite_status", ["pending", "accepted", "declined"]);
 export const visibility = pgEnum("visibility", ["private", "group_members", "public"]);
+export const affiliation = pgEnum("affiliation", ["military", "first_responder", "civilian"]);
 export const userStatus = pgEnum("user_status", ["active", "suspended"]);
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -38,6 +39,9 @@ export const profiles = pgTable("profiles", {
   contactEmail: text("contact_email"),
   contactPhone: text("contact_phone"),
   visibility: visibility("visibility").notNull().default("group_members"),
+  affiliation: affiliation("affiliation"),
+  // Set when the person finishes the first-login onboarding form.
+  onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -49,13 +53,20 @@ export const assessmentLinks = pgTable("assessment_links", {
   createdAt: createdAt(),
 });
 
-// Cached TTI result JSON with fetched-at timestamp.
-export const assessmentResults = pgTable("assessment_results", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  linkId: uuid("link_id").notNull().unique().references(() => assessmentLinks.id, { onDelete: "cascade" }),
-  data: jsonb("data").notNull(),
-  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
-});
+// Cached TTI result JSON with fetched-at timestamp. One row per report type a person has:
+// "standard" (Oxygen Profile - Standard Version, used for work), "profile" (Oxygen Profile, used for personal),
+// or "other" (a respondent whose only report is some other type).
+export const assessmentResults = pgTable(
+  "assessment_results",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    linkId: uuid("link_id").notNull().references(() => assessmentLinks.id, { onDelete: "cascade" }),
+    variant: text("variant").notNull().default("other"),
+    data: jsonb("data").notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("assessment_results_link_variant_uq").on(t.linkId, t.variant)],
+);
 
 export const groups = pgTable("groups", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -104,8 +115,8 @@ export const usersRelations = relations(users, ({ one }) => ({
 }));
 
 
-export const assessmentLinksRelations = relations(assessmentLinks, ({ one }) => ({
-  result: one(assessmentResults, { fields: [assessmentLinks.id], references: [assessmentResults.linkId] }),
+export const assessmentLinksRelations = relations(assessmentLinks, ({ many }) => ({
+  results: many(assessmentResults),
 }));
 
 export const resultAccessGrantsRelations = relations(resultAccessGrants, ({ one }) => ({

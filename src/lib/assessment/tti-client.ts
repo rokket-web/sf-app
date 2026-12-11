@@ -1,4 +1,4 @@
-import type { TtiFullReport, TtiReportSummary, TtiRespondent } from "./types";
+import type { TtiFullReport, TtiReportListItem, TtiReportSummary, TtiRespondent } from "./types";
 
 const BASE = process.env.TTI_API_BASE ?? "https://api.ttiadmin.com/api/v3";
 
@@ -21,10 +21,10 @@ async function ttiGet<T>(path: string, params?: Record<string, string | number>)
     cache: "no-store",
   });
 
-  if (res.status === 429) throw new TtiError("TTI rate limit reached (100/min). Try again shortly.", 429);
-  if (res.status === 401) throw new TtiError(`TTI rejected the API key on ${url.host}. Check TTI_API_KEY and TTI_API_BASE.`, 401);
-  if (res.status === 404) throw new TtiError("Not found on TTI.", 404);
-  if (!res.ok) throw new TtiError(`TTI request failed (${res.status}).`, res.status);
+  if (res.status === 429) throw new TtiError("OXYGEN by Stronger Families rate limit reached (100/min). Try again shortly.", 429);
+  if (res.status === 401) throw new TtiError(`OXYGEN by Stronger Families rejected the API key on ${url.host}. Check TTI_API_KEY and TTI_API_BASE.`, 401);
+  if (res.status === 404) throw new TtiError("Not found on OXYGEN by Stronger Families.", 404);
+  if (!res.ok) throw new TtiError(`OXYGEN by Stronger Families request failed (${res.status}).`, res.status);
   return (await res.json()) as T;
 }
 
@@ -57,6 +57,15 @@ export const tti = {
       if (batch.length < 100) break;
     }
     return found;
+  },
+
+  // Every report a respondent has (one per report type and date), newest first.
+  async reportsFor(passwd: string): Promise<TtiReportListItem[]> {
+    const list = await ttiGet<TtiReportListItem[]>("/reports", { respondent_passwd: passwd });
+    // Only trust rows that really belong to this respondent: the filter is not applied for unknown ids.
+    return list
+      .filter((r) => r.respondent?.passwd === passwd)
+      .sort((a, b) => Date.parse(b.report_date) - Date.parse(a.report_date));
   },
 
   fullReport: (reportId: number) => ttiGet<TtiFullReport>(`/reports/${reportId}`),
