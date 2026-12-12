@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/drizzle";
 import { getCurrentUser } from "@/lib/current-user";
-import { getDiscResults, getReportSections } from "@/lib/assessment/access";
+import { getDiscResults, getReportSections, needsContextChoice } from "@/lib/assessment/access";
 import { profiles } from "@/db/schema";
 import { getMembership } from "@/lib/groups";
 
@@ -12,7 +12,6 @@ import { Brief } from "../brief";
 import { ChooseContext } from "@/components/choose-context";
 import { parseContext } from "@/lib/assessment/types";
 import { groups } from "@/db/schema";
-import { DiscCompare } from "../disc-compare";
 
 export default async function ComparePage({
   params,
@@ -40,6 +39,7 @@ export default async function ComparePage({
   if (!context && backGroupId) {
     context = (await db.query.groups.findFirst({ where: eq(groups.id, backGroupId) }))?.type ?? null;
   }
+  if (!context && !(await needsContextChoice(me.id, [userId, me.id]))) context = "work";
   if (!context) return <ChooseContext title="View comparison" hidden={{ from }} />;
 
   const [theirs, mine, themSections] = await Promise.all([
@@ -85,17 +85,6 @@ export default async function ComparePage({
     body = (
       <>
         <Brief you={you} them={them} themSections={themSections} />
-        <details className="group mx-4 mt-2 rounded-2xl border border-black/10 sm:mx-auto sm:w-full dark:border-white/20">
-          <summary className="flex min-h-12 cursor-pointer items-center justify-between px-4 text-[15px] font-semibold">
-            Full comparison
-            <span aria-hidden className="transition-transform group-open:rotate-180">
-              ▾
-            </span>
-          </summary>
-          <div className="space-y-6 border-t border-black/10 p-4 dark:border-white/20">
-            <DiscCompare you={you} them={them} />
-          </div>
-        </details>
       </>
     );
   }

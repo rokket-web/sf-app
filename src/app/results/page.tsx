@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/drizzle";
 import { profiles } from "@/db/schema";
 import { getCurrentUser } from "@/lib/current-user";
-import { getDiscResults, getMyReportSections } from "@/lib/assessment/access";
+import { getDiscResults, getMyReportSections, needsContextChoice } from "@/lib/assessment/access";
 import { RefreshButton } from "./refresh-button";
 import { AssessmentBody } from "./assessment-body";
 import { ChooseContext } from "@/components/choose-context";
@@ -14,8 +14,12 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
   const me = await getCurrentUser();
   if (!me) redirect("/sign-in");
 
-  const context = parseContext((await searchParams).context);
-  if (!context) return <ChooseContext title="My assessment results" back={<BackLink />} />;
+  let context = parseContext((await searchParams).context);
+  if (!context) {
+    // Only people with both report types are asked; everyone else just gets their one report.
+    if (await needsContextChoice(me.id, [me.id])) return <ChooseContext title="My assessment results" back={<BackLink />} />;
+    context = "work";
+  }
 
   const outcome = await getDiscResults(me.id, me.id, context);
 

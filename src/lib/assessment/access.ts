@@ -79,6 +79,27 @@ const loadRows = (linkId: string) => db.query.assessmentResults.findMany({ where
 const isStale = (rows: { fetchedAt: Date }[]) =>
   rows.length === 0 || rows.some((r) => Date.now() - r.fetchedAt.getTime() > STALE_AFTER_MS);
 
+// True when the viewer should be asked "Work or Personal": only if any of these people has BOTH report types
+// (Oxygen Profile and Oxygen Profile - Standard Version). Everyone else has just one, so there is nothing to choose.
+export async function needsContextChoice(viewerId: string, ownerIds: string[]): Promise<boolean> {
+  for (const ownerId of ownerIds) {
+    if (!(await canViewResults(viewerId, ownerId))) continue;
+    const link = await db.query.assessmentLinks.findFirst({ where: eq(assessmentLinks.userId, ownerId) });
+    if (!link) continue;
+    let rows = await loadRows(link.id);
+    if (isStale(rows)) {
+      try {
+        await refreshResults(ownerId);
+        rows = await loadRows(link.id);
+      } catch {
+        // fall through with whatever is cached
+      }
+    }
+    if (rows.some((r) => r.variant === "standard") && rows.some((r) => r.variant === "profile")) return true;
+  }
+  return false;
+}
+
 // Returns cached DISC results for `ownerId` if `viewerId` may see them, using the report that matches `context`
 // (work = Oxygen Profile - Standard Version, personal = Oxygen Profile; either one if that is all they have).
 // Refreshes from TTI when missing or older than 24h; falls back to stale cache if TTI fails.

@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/drizzle";
 import { getCurrentUser } from "@/lib/current-user";
-import { getDiscResults, getReportSections } from "@/lib/assessment/access";
+import { getDiscResults, getReportSections, needsContextChoice } from "@/lib/assessment/access";
 import { profiles } from "@/db/schema";
 import { AssessmentBody } from "../../results/assessment-body";
 import { ChooseContext } from "@/components/choose-context";
@@ -24,7 +24,8 @@ export default async function ViewAssessmentPage({
   if (userId === me.id) redirect("/results");
   if (!UUID.test(userId)) notFound();
 
-  const context = parseContext((await searchParams).context);
+  let context = parseContext((await searchParams).context);
+  if (!context && !(await needsContextChoice(me.id, [userId]))) context = "work";
   if (!context) {
     return (
       <ChooseContext
