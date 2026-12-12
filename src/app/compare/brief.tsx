@@ -75,23 +75,14 @@ function Compass({ you, them, youPhoto, themPhoto }: { you: StyleProfile; them: 
         <text x="10" y="148" textAnchor="start">SLOWER</text>
         <text x="430" y="148" textAnchor="end">FASTER</text>
       </g>
-      <g fontSize="14" textAnchor="middle">
-        {SECTORS.map((s) => {
-          const mark = you.sector === s ? "var(--you)" : them.sector === s ? "var(--them)" : undefined;
-          return (
-            <text
-              key={s}
-              {...SECTOR_LABEL_POS[s]}
-              fill={mark ?? "currentColor"}
-              fontWeight={mark ? 700 : 400}
-              opacity={mark ? 1 : 0.85}
-            >
-              {s}
-            </text>
-          );
-        })}
+      <g fontSize="14" textAnchor="middle" fill="currentColor" opacity="0.85">
+        {SECTORS.map((s) => (
+          <text key={s} {...SECTOR_LABEL_POS[s]}>
+            {s}
+          </text>
+        ))}
       </g>
-      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--them)" strokeWidth="1" strokeDasharray="3 3" opacity="0.6" />
+      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="currentColor" strokeWidth="1" strokeDasharray="3 3" opacity="0.35" />
       <CompassMarker id="you" x={a.x} y={a.y} color="var(--you)" photoUrl={youPhoto} />
       <CompassMarker id="them" x={b.x} y={b.y} color="var(--them)" photoUrl={themPhoto} />
       <g fontSize="15" fontWeight="700">
