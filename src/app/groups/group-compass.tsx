@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { SECTORS, type Axes } from "@/lib/brief/style";
-import { CX, CY, R, RING_R, CompassMarker, MARKER_R, placeOnRing } from "../compare/compass-marker";
-import { SECTOR_LABEL_POS } from "../compare/brief";
+import { CompassBoard, CompassMarker, MARKER_R, placeOnRing } from "../compare/compass-marker";
 
 export type CompassMember = {
   id: string;
@@ -31,31 +30,7 @@ export function GroupCompass({ groupId, groupType, members, notShared }: { group
           No one in this group has shared their assessment with you yet. Open the Manage Users tab to see who can share.
         </p>
       ) : (
-        <svg
-          viewBox="0 0 440 340"
-          className="mx-auto w-full max-w-[560px]"
-          role="group"
-          aria-label="Group compass. Select a person to compare with them."
-        >
-          <g fill="none" stroke="currentColor" strokeOpacity="0.2">
-            <circle cx={CX} cy={CY} r={R} />
-            <circle cx={CX} cy={CY} r={RING_R} />
-            <line x1={CX} y1={CY - R} x2={CX} y2={CY + R} />
-            <line x1={CX - R} y1={CY} x2={CX + R} y2={CY} />
-          </g>
-          <g fontSize="14" fontWeight="700" fill="currentColor" opacity="0.7">
-            <text x={CX} y="20" textAnchor="middle">TASK-ORIENTED</text>
-            <text x={CX} y="322" textAnchor="middle">PEOPLE-ORIENTED</text>
-            <text x="10" y="148" textAnchor="start">SLOWER</text>
-            <text x="430" y="148" textAnchor="end">FASTER</text>
-          </g>
-          <g fontSize="14" textAnchor="middle" fill="currentColor" opacity="0.85">
-            {SECTORS.map((s) => (
-              <text key={s} {...SECTOR_LABEL_POS[s]}>
-                {s}
-              </text>
-            ))}
-          </g>
+        <CompassBoard label="Group compass. Select a person to compare with them.">
           {dots.map(({ m, x, y }) => (
             <Link key={m.id} href={hrefFor(m)} aria-label={m.isMe ? "You: view my results" : `Compare with ${m.name}`}>
               <title>{m.isMe ? `${m.name} (you)` : `Compare with ${m.name}`}</title>
@@ -71,7 +46,7 @@ export function GroupCompass({ groupId, groupType, members, notShared }: { group
               />
             </Link>
           ))}
-        </svg>
+        </CompassBoard>
       )}
 
       {members.length > 0 && (

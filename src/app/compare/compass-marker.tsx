@@ -1,11 +1,32 @@
 import { SECTORS, type Axes } from "@/lib/brief/style";
 
-// Compass geometry (SVG viewBox 440 x 340).
-export const CX = 220;
-export const CY = 170;
-export const R = 120;
+// The OXYGEN compass picture (public/report/compass/base-grey.png, 588 x 600) is the board people are plotted on.
+// It is the report's compass with no point highlighted and all colour removed.
+export const BOARD_W = 588;
+export const BOARD_H = 600;
+export const CX = 294; // centre of the compass disc in the picture
+export const CY = 300;
+export const R = 120; // radius of the disc
 export const RING_R = R / 2; // people are plotted on the ring half way from the centre to the edge
-export const MARKER_R = 16;
+export const MARKER_R = 18;
+
+// The greyed compass picture. Children (people markers) are drawn on top, in colour.
+export function CompassBoard({
+  children,
+  label,
+  className = "mx-auto w-full max-w-[460px]",
+}: {
+  children?: React.ReactNode;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <svg viewBox={`0 0 ${BOARD_W} ${BOARD_H}`} className={className} role="group" aria-label={label}>
+      <image href="/report/compass/base-grey.png" x="0" y="0" width={BOARD_W} height={BOARD_H} />
+      {children}
+    </svg>
+  );
+}
 
 type Plotted = { sector: (typeof SECTORS)[number] | "Balanced"; axes: Axes };
 
