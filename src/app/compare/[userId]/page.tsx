@@ -80,8 +80,8 @@ export default async function ComparePage({
       </p>
     );
   } else {
-    const you = { name: "You", disc: mine.disc, photoUrl: myProfile?.photoUrl };
-    const them = { name, disc: theirs.disc, photoUrl: themPhoto };
+    const you = { name: "You", disc: mine.disc, photoUrl: myProfile?.photoUrl, affiliation: myProfile?.affiliation };
+    const them = { name, disc: theirs.disc, photoUrl: themPhoto, affiliation: profile?.affiliation };
     body = (
       <>
         <Brief you={you} them={them} themSections={themSections} />

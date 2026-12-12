@@ -6,7 +6,7 @@ import { CompassBoard, CompassMarker, KeyDot, MARKER_R, placeOnRing } from "./co
 import { sectorForPosition } from "../results/compass";
 import { SECTORS, adaptationLoad, pairing, styleProfile, type StyleProfile } from "@/lib/brief/style";
 
-type Person = { name: string; disc: DiscView; photoUrl?: string | null };
+type Person = { name: string; disc: DiscView; photoUrl?: string | null; affiliation?: string | null };
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 const initials = (name: string) =>
@@ -223,13 +223,13 @@ function AdviceCard({ s }: { s: AdviceSnippet }) {
   );
 }
 
-function AdviceSection({ s, title, tone }: { s: AdviceSnippet; title?: string; tone?: "them" }) {
+function AdviceSection({ s, title, tone, safetyNote = false }: { s: AdviceSnippet; title?: string; tone?: "them"; safetyNote?: boolean }) {
   const { group, title: label } = sectionLabel(s);
   return (
     <Section title={title ?? label} tone={tone}>
       {group && <div className="-mt-1 text-xs opacity-70">{group}</div>}
       <AdviceCard s={s} />
-      {s.id.startsWith("checkin-") && <p className="text-xs leading-relaxed opacity-70">{CHECKIN_SAFETY_NOTE}</p>}
+      {safetyNote && s.id.startsWith("checkin-") && <p className="text-xs leading-relaxed opacity-70">{CHECKIN_SAFETY_NOTE}</p>}
     </Section>
   );
 }
@@ -241,6 +241,8 @@ export function Brief({ you, them, themSections }: { you: Person; them: Person; 
   const name = firstName(them.name);
   const profile = t.sector === "Balanced" ? null : profileSummary(t.sector);
   const advice = adviceFor(t.sector, y.sector);
+  // The crisis-line note is only for military users (when either person in the comparison is Military).
+  const showSafetyNote = you.affiliation === "military" || them.affiliation === "military";
   const checkin = advice.single.find((x) => x.id.startsWith("checkin-"));
   const talking = advice.single.filter((x) => x !== checkin);
 
@@ -291,7 +293,7 @@ export function Brief({ you, them, themSections }: { you: Person; them: Person; 
       {advice.pair.map((x) => (
         <AdviceSection key={x.id} s={x} />
       ))}
-      {checkin && <AdviceSection s={checkin} />}
+      {checkin && <AdviceSection s={checkin} safetyNote={showSafetyNote} />}
       {(y.sector === "Balanced" || t.sector === "Balanced") && (
         <Section title="Conversation advice">
           <p className="text-[15px]">
@@ -299,11 +301,6 @@ export function Brief({ you, them, themSections }: { you: Person; them: Person; 
           </p>
         </Section>
       )}
-
-      <footer className="border-t border-black/10 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs opacity-70 dark:border-white/15">
-        Compass position is derived from DISC natural style.
-        {advice.hasDrafts && " Conversation advice is draft language, pending review."}
-      </footer>
     </article>
   );
 }
