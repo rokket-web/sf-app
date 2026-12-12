@@ -2,7 +2,7 @@ import type { DiscView } from "@/lib/assessment/access";
 import type { TtiReportSection } from "@/lib/assessment/types";
 import { PACE_SUMMARY, adaptationCopy } from "@/lib/brief/content";
 import { CHECKIN_SAFETY_NOTE, adviceFor, profileSummary, sectionLabel, type AdviceSnippet } from "@/lib/brief/advice";
-import { CompassBoard, CompassMarker, MARKER_R, placeOnRing } from "./compass-marker";
+import { CompassBoard, CompassMarker, KeyDot, MARKER_R, placeOnRing } from "./compass-marker";
 import { sectorForPosition } from "../results/compass";
 import { SECTORS, adaptationLoad, pairing, styleProfile, type StyleProfile } from "@/lib/brief/style";
 
@@ -67,12 +67,12 @@ function Compass({ you, them, youPhoto, themPhoto }: { you: StyleProfile; them: 
   );
 }
 
-function Legend({ items }: { items: { color: string; text: string }[] }) {
+function Legend({ items }: { items: { color: string; text: string; photoUrl?: string | null }[] }) {
   return (
     <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[13px] opacity-90">
       {items.map((i) => (
         <li key={i.text} className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full" style={{ background: i.color }} />
+          <KeyDot color={i.color} photoUrl={i.photoUrl} />
           {i.text}
         </li>
       ))}
@@ -275,8 +275,8 @@ export function Brief({ you, them, themSections }: { you: Person; them: Person; 
         <Compass you={y} them={t} youPhoto={you.photoUrl} themPhoto={them.photoUrl} />
         <Legend
           items={[
-            { color: "var(--you)", text: `You — ${y.sector}` },
-            { color: "var(--them)", text: `${name} — ${t.sector}` },
+            { color: "var(--you)", text: `You — ${y.sector}`, photoUrl: you.photoUrl },
+            { color: "var(--them)", text: `${name} — ${t.sector}`, photoUrl: them.photoUrl },
           ]}
         />
       </Section>

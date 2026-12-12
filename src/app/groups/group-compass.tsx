@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SECTORS, type Axes } from "@/lib/brief/style";
-import { CompassBoard, CompassMarker, MARKER_R, placeOnRing } from "../compare/compass-marker";
+import { CompassBoard, CompassMarker, KeyDot, MARKER_R, placeOnRing } from "../compare/compass-marker";
 
 export type CompassMember = {
   id: string;
@@ -57,7 +57,7 @@ export function GroupCompass({ groupId, groupType, members, notShared }: { group
                 href={hrefFor(m)}
                 className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary/30 px-3 text-sm no-underline hover:bg-primary-tint"
               >
-                <span className="size-2.5 rounded-full" style={{ background: m.isMe ? "var(--you)" : "var(--them)" }} />
+                <KeyDot color={m.isMe ? "var(--you)" : "var(--them)"} photoUrl={m.photoUrl} />
                 {m.isMe ? "You" : m.name}
                 <span className="opacity-60">{m.sector}</span>
               </Link>

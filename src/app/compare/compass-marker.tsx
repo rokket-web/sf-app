@@ -1,7 +1,8 @@
 import { SECTORS, type Axes } from "@/lib/brief/style";
 
-// The OXYGEN compass picture (public/report/compass/base-grey.png, 588 x 600) is the board people are plotted on.
-// It is the report's compass with no point highlighted and all colour removed.
+// The OXYGEN compass picture (public/report/compass/base-figures-color.png, 588 x 600) is the board people are plotted on.
+// It is the report's compass with the centre (the compass points) greyed, no point highlighted, and the eight
+// surrounding figures in colour.
 export const BOARD_W = 588;
 export const BOARD_H = 600;
 export const CX = 294; // centre of the compass disc in the picture
@@ -22,7 +23,7 @@ export function CompassBoard({
 }) {
   return (
     <svg viewBox={`0 0 ${BOARD_W} ${BOARD_H}`} className={className} role="group" aria-label={label}>
-      <image href="/report/compass/base-grey.png" x="0" y="0" width={BOARD_W} height={BOARD_H} />
+      <image href="/report/compass/base-figures-color.png" x="0" y="0" width={BOARD_W} height={BOARD_H} />
       {children}
     </svg>
   );
@@ -109,5 +110,15 @@ export function CompassMarker({
         )
       )}
     </>
+  );
+}
+
+// Small key marker for legends and lists: the person's profile photo in a coloured ring, or a coloured dot.
+export function KeyDot({ color, photoUrl }: { color: string; photoUrl?: string | null }) {
+  return photoUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={photoUrl} alt="" className="size-6 shrink-0 rounded-full border-2 object-cover" style={{ borderColor: color }} />
+  ) : (
+    <span className="size-2.5 shrink-0 rounded-full" style={{ background: color }} />
   );
 }
