@@ -15,7 +15,6 @@ export function GroupWeb({ groupName, members }: { groupName: string; members: W
   return (
     <div className="relative mx-auto aspect-square w-full max-w-xl" role="list" aria-label="Group members">
       <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden="true">
-        <circle cx="50" cy="50" r="38" fill="none" stroke="var(--accent)" strokeOpacity="0.35" strokeWidth="0.3" />
         {points.map(({ m, x, y }) => (
           <line key={m.id} x1="50" y1="50" x2={x} y2={y} stroke="var(--accent)" strokeOpacity="0.5" strokeWidth="0.3" />
         ))}
