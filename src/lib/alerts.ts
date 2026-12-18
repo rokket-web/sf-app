@@ -4,6 +4,7 @@ import { db } from "./drizzle";
 import { groupMembers, invitations, resultAccessGrants } from "@/db/schema";
 
 export const ALERTS_SEEN_COOKIE = "sf_alerts_seen";
+export const ALERTS_DISMISSED_COOKIE = "sf_alerts_dismissed";
 const DEFAULT_WINDOW_MS = 7 * 24 * 3600 * 1000;
 
 // "Seen" is remembered per browser in a cookie (`<userId>:<iso time>`), so no database change is needed.
@@ -13,6 +14,12 @@ async function seenSince(userId: string): Promise<Date> {
   const [id, iso] = [raw.slice(0, 36), raw.slice(37)];
   const t = id === userId ? new Date(iso) : null;
   return t && !Number.isNaN(t.getTime()) ? t : new Date(Date.now() - DEFAULT_WINDOW_MS);
+}
+
+// Alerts the user acted on individually (clicked through), as `<userId>:<key>,<key>…`.
+export async function dismissedKeys(userId: string): Promise<string[]> {
+  const raw = (await cookies()).get(ALERTS_DISMISSED_COOKIE)?.value ?? "";
+  return raw.slice(0, 36) === userId ? raw.slice(37).split(",").filter(Boolean) : [];
 }
 
 // Everything that needs the user's attention: open invitations (until answered), plus
@@ -45,7 +52,9 @@ export async function getAlerts(user: { id: string; email: string }) {
 
   // Joining by accepting an invitation was the user's own action, so it isn't an alert.
   const answered = new Set(accepted.map((i) => i.groupId));
-  const added = joins.filter((j) => !answered.has(j.groupId));
+  const done = new Set(await dismissedKeys(user.id));
+  const added = joins.filter((j) => !answered.has(j.groupId) && !done.has(`g:${j.groupId}`));
+  const sharesLeft = shares.filter((s) => !done.has(`s:${s.id}`));
 
-  return { invites, shares, added, count: invites.length + shares.length + added.length };
+  return { invites, shares: sharesLeft, added, count: invites.length + sharesLeft.length + added.length };
 }

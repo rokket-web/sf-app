@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/current-user";
 import { getAlerts } from "@/lib/alerts";
 import { respondToInvitation } from "../groups/actions";
-import { markAlertsSeen } from "./actions";
+import { markAlertsSeen, openAlert } from "./actions";
 
 const when = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
@@ -64,9 +63,11 @@ export default async function AlertsPage() {
                   <strong>{s.owner.profile?.displayName ?? s.owner.email}</strong> shared their assessment with you{" "}
                   <span className="text-sm opacity-70">· {when(s.grantedAt)}</span>
                 </span>
-                <Link href={`/assessment/${s.ownerId}`} className="rounded bg-primary px-3 py-1 text-sm !text-white no-underline hover:brightness-110">
-                  View Assessment
-                </Link>
+                <form action={openAlert}>
+                  <input type="hidden" name="kind" value="share" />
+                  <input type="hidden" name="id" value={s.id} />
+                  <button className="rounded bg-primary px-3 py-1 text-sm text-white hover:brightness-110">View Assessment</button>
+                </form>
               </li>
             ))}
           </ul>
@@ -82,9 +83,11 @@ export default async function AlertsPage() {
                 <span>
                   You were added to <strong>{a.group.name}</strong> <span className="text-sm opacity-70">· {when(a.joinedAt)}</span>
                 </span>
-                <Link href={`/groups/${a.groupId}`} className="text-sm underline">
-                  Open group
-                </Link>
+                <form action={openAlert}>
+                  <input type="hidden" name="kind" value="group" />
+                  <input type="hidden" name="id" value={a.groupId} />
+                  <button className="rounded bg-primary px-3 py-1 text-sm text-white hover:brightness-110">Open group</button>
+                </form>
               </li>
             ))}
           </ul>

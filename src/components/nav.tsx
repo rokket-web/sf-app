@@ -90,18 +90,20 @@ export async function Nav() {
     ? ((await db.query.profiles.findFirst({ where: eq(profiles.userId, real.id) }))?.displayName ?? real.email)
     : null;
 
+  const alertsLink = (
+    <NavLink href="/alerts" icon="bell">
+      Alerts
+      {badge}
+    </NavLink>
+  );
+
   const links = (
     <>
-      {user && (
-        <NavLink href="/alerts" icon="bell">
-          Alerts
-          {badge}
-        </NavLink>
-      )}
       {user && !user.isAdmin && (
         <>
           <NavLink href="/results" icon="results">My Results</NavLink>
           <NavLink href="/groups" icon="groups">Groups</NavLink>
+          {alertsLink}
           <NavLink href="/profile" icon="settings">Settings</NavLink>
         </>
       )}
@@ -110,6 +112,7 @@ export async function Nav() {
           <NavLink href="/groups" icon="groups">Groups</NavLink>
           <NavLink href="/compare" icon="compare">Compare</NavLink>
           <NavLink href="/profile" icon="profile">Profile</NavLink>
+          {alertsLink}
           <NavLink href="/admin" icon="admin">Admin</NavLink>
         </>
       )}
