@@ -152,7 +152,7 @@ export async function Nav() {
             )}
             {myName && <span className="max-w-[55%] truncate text-sm opacity-90">{myName}</span>}
           </div>
-          <div className="px-2 pb-1">
+          <div className="flex justify-end px-2 pb-1">
             <NavDrawer>
               {links}
               {others.length > 0 && <ViewAsPicker users={others} />}
