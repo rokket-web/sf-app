@@ -9,6 +9,7 @@ import { sectorForPosition } from "../../results/compass";
 import { axes, sectorOf } from "@/lib/brief/style";
 import { groups, invitations, resultAccessGrants, users } from "@/db/schema";
 import { GroupTabs } from "../group-tabs";
+import { GroupWeb, type WebMember } from "../group-web";
 import { GroupCompass, type CompassMember } from "../group-compass";
 import { AddExistingUserForm, DeleteGroupForm, EditGroupForm, InviteMemberForm } from "../group-forms";
 import {
@@ -86,6 +87,15 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
     });
   });
 
+  // Same privacy rule as the compass: a private profile's photo is only shown to the person themselves.
+  const firstName = (name: string) => (name.split("@")[0].trim().split(/\s+/)[0] || name);
+  const webMembers: WebMember[] = group.members.map((m) => ({
+    id: m.userId,
+    firstName: firstName(m.user.profile?.displayName ?? m.user.email),
+    isMe: m.userId === me.id,
+    photoUrl: m.userId === me.id || m.user.profile?.visibility !== "private" ? (m.user.profile?.photoUrl ?? null) : null,
+  }));
+
   const manage = (
     <>
       <section className="space-y-2">
@@ -110,8 +120,8 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
                     <span className="ml-2 text-xs opacity-70">{m.role}</span>
                   </div>
                   {showDetails && p.bio && <p className="text-sm">{p.bio}</p>}
-                  {showDetails && (p.contactEmail || p.contactPhone) && (
-                    <p className="text-sm opacity-70">{[p.contactEmail, p.contactPhone].filter(Boolean).join(" · ")}</p>
+                  {showDetails && p.contactEmail && (
+                    <p className="text-sm opacity-70">{p.contactEmail}</p>
                   )}
                   {!self && (
                     <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -218,7 +228,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
         <p className="text-sm opacity-70">{group.type === "work" ? "Work group" : "Personal group"}</p>
       </div>
 
-      <GroupTabs compass={<GroupCompass groupId={groupId} groupType={group.type} members={plotted} notShared={notShared} />} manage={manage} />
+      <GroupTabs members={<GroupWeb groupName={group.name} members={webMembers} />} compass={<GroupCompass groupId={groupId} groupType={group.type} members={plotted} notShared={notShared} />} manage={manage} />
     </main>
   );
 }

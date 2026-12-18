@@ -9,7 +9,6 @@ type Props = {
     photoUrl: string | null;
     bio: string | null;
     contactEmail: string | null;
-    contactPhone: string | null;
     visibility: "private" | "group_members" | "public";
     affiliation: "military" | "first_responder" | "civilian" | null;
   };
@@ -26,13 +25,15 @@ export function ProfileForm({ profile, onboarding = false }: Props) {
   );
 
   const [fileName, setFileName] = useState("");
+  // Local preview of the picked photo, shown in the circle before anything is saved.
+  const [preview, setPreview] = useState<string | null>(null);
 
   return (
     <form action={action} className="space-y-4">
       <div className="flex items-center gap-4">
-        {profile.photoUrl ? (
+        {preview || profile.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={profile.photoUrl} alt="" className="size-20 rounded-full object-cover" />
+          <img src={preview ?? profile.photoUrl ?? ""} alt="" className="size-20 rounded-full object-cover" />
         ) : (
           <div className="size-20 rounded-full bg-black/10 dark:bg-white/20" />
         )}
@@ -45,7 +46,14 @@ export function ProfileForm({ profile, onboarding = false }: Props) {
               accept="image/*"
               required={!profile.photoUrl}
               className="sr-only"
-              onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                setFileName(file?.name ?? "");
+                setPreview((old) => {
+                  if (old) URL.revokeObjectURL(old);
+                  return file ? URL.createObjectURL(file) : null;
+                });
+              }}
             />
           </label>
           <p className="mt-1 opacity-70">{fileName || "Max 5 MB"}</p>
@@ -62,18 +70,10 @@ export function ProfileForm({ profile, onboarding = false }: Props) {
         <textarea name="bio" rows={4} required defaultValue={profile.bio ?? ""} className={input} />
       </label>
 
-      <div className={onboarding ? "" : "grid gap-4 sm:grid-cols-2"}>
-        <label className="block">
-          <span className="text-sm">Contact email</span>
-          <input name="contactEmail" type="email" required defaultValue={profile.contactEmail ?? ""} className={input} />
-        </label>
-        {!onboarding && (
-          <label className="block">
-            <span className="text-sm">Contact phone</span>
-            <input name="contactPhone" type="tel" required defaultValue={profile.contactPhone ?? ""} className={input} />
-          </label>
-        )}
-      </div>
+      <label className="block">
+        <span className="text-sm">Contact email</span>
+        <input name="contactEmail" type="email" required defaultValue={profile.contactEmail ?? ""} className={input} />
+      </label>
 
       <label className="block">
         <span className="text-sm">I am</span>

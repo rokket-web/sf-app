@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 
-// Two-tab layout for the group page. Both panels are rendered on the server and passed in; this only switches which is visible.
-export function GroupTabs({ compass, manage }: { compass: React.ReactNode; manage: React.ReactNode }) {
-  const [tab, setTab] = useState<"compass" | "manage">("compass");
+// Three-tab layout for the group page. Both panels are rendered on the server and passed in; this only switches which is visible.
+export function GroupTabs({ members, compass, manage }: { members: React.ReactNode; compass: React.ReactNode; manage: React.ReactNode }) {
+  const [tab, setTab] = useState<"members" | "compass" | "manage">("members");
   const tabs = [
+    { id: "members", label: "Group Members" },
     { id: "compass", label: "Compass" },
     { id: "manage", label: "Manage Users" },
   ] as const;
@@ -28,6 +29,9 @@ export function GroupTabs({ compass, manage }: { compass: React.ReactNode; manag
             {t.label}
           </button>
         ))}
+      </div>
+      <div role="tabpanel" id="panel-members" aria-labelledby="tab-members" hidden={tab !== "members"}>
+        {members}
       </div>
       <div role="tabpanel" id="panel-compass" aria-labelledby="tab-compass" hidden={tab !== "compass"}>
         {compass}
