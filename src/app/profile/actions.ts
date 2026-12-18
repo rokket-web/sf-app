@@ -31,6 +31,8 @@ async function applyProfile(
   const displayName = clean(formData.get("displayName"), 100);
   const bio = clean(formData.get("bio"), 1000);
   const contactEmail = clean(formData.get("contactEmail"), 200);
+  // The onboarding form has no phone field; only require (and save) it when the form includes one.
+  const hasPhoneField = formData.has("contactPhone");
   const contactPhone = clean(formData.get("contactPhone"), 50);
   const visibility = String(formData.get("visibility"));
   const affiliation = String(formData.get("affiliation"));
@@ -38,7 +40,7 @@ async function applyProfile(
   if (!displayName) return "Display name is required.";
   if (!bio) return "Bio is required.";
   if (!contactEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) return "A valid contact email is required.";
-  if (!contactPhone) return "Contact phone is required.";
+  if (hasPhoneField && !contactPhone) return "Contact phone is required.";
   if (!VISIBILITIES.includes(visibility as (typeof VISIBILITIES)[number])) return "Choose who can see your profile.";
   if (!AFFILIATIONS.includes(affiliation as (typeof AFFILIATIONS)[number])) {
     return "Choose Military, First Responder or Civilian.";
@@ -67,7 +69,7 @@ async function applyProfile(
       displayName,
       bio,
       contactEmail,
-      contactPhone,
+      ...(hasPhoneField ? { contactPhone } : {}),
       visibility: visibility as (typeof VISIBILITIES)[number],
       affiliation: affiliation as (typeof AFFILIATIONS)[number],
       updatedAt: new Date(),

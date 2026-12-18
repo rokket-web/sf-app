@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { completeOnboarding, saveProfile, type ProfileState } from "./actions";
 
 type Props = {
@@ -25,6 +25,8 @@ export function ProfileForm({ profile, onboarding = false }: Props) {
     null,
   );
 
+  const [fileName, setFileName] = useState("");
+
   return (
     <form action={action} className="space-y-4">
       <div className="flex items-center gap-4">
@@ -34,10 +36,20 @@ export function ProfileForm({ profile, onboarding = false }: Props) {
         ) : (
           <div className="size-20 rounded-full bg-black/10 dark:bg-white/20" />
         )}
-        <label className="text-sm">
-          Photo (max 5 MB)
-          <input name="photo" type="file" accept="image/*" required={!profile.photoUrl} className="mt-1 block" />
-        </label>
+        <div className="text-sm">
+          <label className="inline-block cursor-pointer rounded bg-primary px-4 py-2 text-white hover:brightness-110 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+            Choose Profile Picture
+            <input
+              name="photo"
+              type="file"
+              accept="image/*"
+              required={!profile.photoUrl}
+              className="sr-only"
+              onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")}
+            />
+          </label>
+          <p className="mt-1 opacity-70">{fileName || "Max 5 MB"}</p>
+        </div>
       </div>
 
       <label className="block">
@@ -50,15 +62,17 @@ export function ProfileForm({ profile, onboarding = false }: Props) {
         <textarea name="bio" rows={4} required defaultValue={profile.bio ?? ""} className={input} />
       </label>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={onboarding ? "" : "grid gap-4 sm:grid-cols-2"}>
         <label className="block">
           <span className="text-sm">Contact email</span>
           <input name="contactEmail" type="email" required defaultValue={profile.contactEmail ?? ""} className={input} />
         </label>
-        <label className="block">
-          <span className="text-sm">Contact phone</span>
-          <input name="contactPhone" type="tel" required defaultValue={profile.contactPhone ?? ""} className={input} />
-        </label>
+        {!onboarding && (
+          <label className="block">
+            <span className="text-sm">Contact phone</span>
+            <input name="contactPhone" type="tel" required defaultValue={profile.contactPhone ?? ""} className={input} />
+          </label>
+        )}
       </div>
 
       <label className="block">
