@@ -96,6 +96,7 @@ export async function respondToInvitation(fd: FormData) {
     .where(eq(invitations.id, invite.id));
 
   revalidatePath("/groups");
+  revalidatePath("/", "layout"); // refreshes the alert badge in the nav
   if (accept) redirect(`/groups/${invite.groupId}`);
 }
 

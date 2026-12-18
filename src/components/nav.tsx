@@ -7,6 +7,7 @@ import { profiles, users } from "@/db/schema";
 import { stopViewAs } from "@/app/view-as/actions";
 import { ViewAsPicker } from "./view-as-picker";
 import { NavDrawer } from "./nav-drawer";
+import { getAlerts } from "@/lib/alerts";
 import { SidebarLink } from "./sidebar-link";
 
 const ICONS = {
@@ -31,6 +32,7 @@ const ICONS = {
       <circle cx="12" cy="7" r="4" />
     </>
   ),
+  bell: <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />,
   admin: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
   signin: <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />,
 };
@@ -77,12 +79,25 @@ export async function Nav() {
           .sort((a, b) => a.label.localeCompare(b.label))
       : [];
 
+  const alertCount = user ? (await getAlerts(user)).count : 0;
+  const badge = alertCount > 0 && (
+    <span className="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold leading-none text-white">
+      {alertCount > 99 ? "99+" : alertCount}
+    </span>
+  );
+
   const myName = real
     ? ((await db.query.profiles.findFirst({ where: eq(profiles.userId, real.id) }))?.displayName ?? real.email)
     : null;
 
   const links = (
     <>
+      {user && (
+        <NavLink href="/alerts" icon="bell">
+          Alerts
+          {badge}
+        </NavLink>
+      )}
       {user && !user.isAdmin && (
         <>
           <NavLink href="/results" icon="results">My Results</NavLink>
@@ -124,6 +139,14 @@ export async function Nav() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo-white.png" alt="OXYGEN" width={105} height={45} className="h-10 w-auto" />
             </Link>
+            {user && (
+              <Link href="/alerts" aria-label={`Alerts${alertCount ? ` (${alertCount} new)` : ""}`} className="relative ml-auto inline-flex size-9 items-center justify-center !text-white">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {ICONS.bell}
+                </svg>
+                {alertCount > 0 && <span className="absolute right-0 top-0 size-3 rounded-full border-2 border-primary bg-red-600" />}
+              </Link>
+            )}
             {myName && <span className="max-w-[55%] truncate text-sm opacity-90">{myName}</span>}
           </div>
           <div className="px-2 pb-1">
