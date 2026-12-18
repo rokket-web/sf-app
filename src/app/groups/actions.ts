@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/drizzle";
 import { getCurrentUser } from "@/lib/current-user";
-import { getMembership, requireManager } from "@/lib/groups";
+import { getMembership, requireManager, requireOwner } from "@/lib/groups";
 import { groupMembers, groups, invitations, notifications, resultAccessGrants, users } from "@/db/schema";
 
 export type GroupState = { ok: boolean; message: string } | null;
@@ -118,8 +118,18 @@ export async function removeMember(fd: FormData) {
   await requireManager(groupId, me);
   const target = await getMembership(groupId, userId);
   if (!target || target.role === "owner") return; // the owner can't be removed; delete the group instead
-  await db.delete(groupMembers).where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, userId)));
+  const group = await db.query.groups.findFirst({ where: eq(groups.id, groupId) });
+  await db.transaction(async (tx) => {
+    await tx.delete(groupMembers).where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, userId)));
+    // The membership is gone, so the notice is stored on its own (same as for a deleted group).
+    await tx.insert(notifications).values({
+      userId,
+      kind: "group_removed",
+      message: `You were removed from the group "${group?.name ?? "a group"}".`,
+    });
+  });
   revalidatePath(`/groups/${groupId}`);
+  revalidatePath("/", "layout");
 }
 
 export async function leaveGroup(fd: FormData) {
@@ -132,11 +142,12 @@ export async function leaveGroup(fd: FormData) {
   redirect("/groups");
 }
 
+// Only the group's owner can delete it (not other members, and not admins who aren't the owner).
 export async function deleteGroup(fd: FormData) {
   const me = await getCurrentUser();
   if (!me) return;
   const groupId = str(fd, "groupId");
-  await requireManager(groupId, me);
+  await requireOwner(groupId, me.id);
 
   const group = await db.query.groups.findFirst({
     where: eq(groups.id, groupId),
@@ -144,7 +155,7 @@ export async function deleteGroup(fd: FormData) {
   });
   if (group) {
     // Tell every other member. The group (and its member rows) is about to disappear, so the notice has to be stored separately.
-    const by = me.id === group.ownerId ? (group.owner.profile?.displayName ?? group.owner.email) : "An administrator";
+    const by = group.owner.profile?.displayName ?? group.owner.email;
     const recipients = group.members.filter((m) => m.userId !== me.id);
     await db.transaction(async (tx) => {
       if (recipients.length) {
@@ -161,6 +172,42 @@ export async function deleteGroup(fd: FormData) {
   }
   revalidatePath("/", "layout");
   redirect("/groups");
+}
+
+// The current owner hands the group to another member and becomes a regular member.
+export async function transferOwnership(fd: FormData) {
+  const me = await getCurrentUser();
+  if (!me) return;
+  const groupId = str(fd, "groupId");
+  const newOwnerId = str(fd, "userId");
+  await requireOwner(groupId, me.id);
+  if (newOwnerId === me.id) return;
+
+  const [target, group] = await Promise.all([
+    getMembership(groupId, newOwnerId),
+    db.query.groups.findFirst({ where: eq(groups.id, groupId) }),
+  ]);
+  if (!target || !group) return; // the new owner must already be a member
+
+  await db.transaction(async (tx) => {
+    await tx.update(groups).set({ ownerId: newOwnerId }).where(eq(groups.id, groupId));
+    await tx
+      .update(groupMembers)
+      .set({ role: "member" })
+      .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, me.id)));
+    await tx
+      .update(groupMembers)
+      .set({ role: "owner" })
+      .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, newOwnerId)));
+    await tx.insert(notifications).values({
+      userId: newOwnerId,
+      kind: "group_owner",
+      message: `You are now the owner of the group "${group.name}".`,
+    });
+  });
+  revalidatePath(`/groups/${groupId}`);
+  revalidatePath("/groups");
+  revalidatePath("/", "layout");
 }
 
 // Admin-only: put an existing user straight into a group, no invitation needed.

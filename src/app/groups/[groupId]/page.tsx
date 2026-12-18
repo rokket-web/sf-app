@@ -11,7 +11,7 @@ import { groups, invitations, resultAccessGrants, users } from "@/db/schema";
 import { GroupTabs } from "../group-tabs";
 import { GroupWeb, type WebMember } from "../group-web";
 import { GroupCompass, type CompassMember } from "../group-compass";
-import { AddExistingUserForm, DeleteGroupForm, EditGroupForm, InviteMemberForm } from "../group-forms";
+import { AddExistingUserForm, DeleteGroupForm, EditGroupForm, InviteMemberForm, TransferOwnerForm } from "../group-forms";
 import {
   cancelInvitation,
   leaveGroup,
@@ -157,12 +157,24 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
                     </div>
                   )}
                 </div>
-                {canManage && !self && m.role !== "owner" && (
-                  <form action={removeMember}>
-                    <input type="hidden" name="groupId" value={groupId} />
-                    <input type="hidden" name="userId" value={m.userId} />
-                    <button className="text-sm text-red-600 underline">Remove</button>
-                  </form>
+                {!self && m.role !== "owner" && (canManage || isOwner) && (
+                  <div className="flex flex-col items-end gap-1">
+                    {isOwner && (
+                      <TransferOwnerForm
+                        groupId={groupId}
+                        userId={m.userId}
+                        name={p?.displayName ?? m.user.email}
+                        groupName={group.name}
+                      />
+                    )}
+                    {canManage && (
+                      <form action={removeMember}>
+                        <input type="hidden" name="groupId" value={groupId} />
+                        <input type="hidden" name="userId" value={m.userId} />
+                        <button className="text-sm text-red-600 underline">Remove</button>
+                      </form>
+                    )}
+                  </div>
                 )}
               </li>
             );
@@ -206,7 +218,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
       )}
 
       <section className="border-t border-black/10 pt-6 dark:border-white/20">
-        {canManage ? (
+        {isOwner ? (
           <DeleteGroupForm groupId={groupId} name={group.name} />
         ) : membership ? (
           <form action={leaveGroup}>

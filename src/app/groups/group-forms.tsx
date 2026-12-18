@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { addExistingUser, createGroup, deleteGroup, inviteMember, updateGroup, type GroupState } from "./actions";
+import { addExistingUser, createGroup, deleteGroup, inviteMember, transferOwnership, updateGroup, type GroupState } from "./actions";
 
 const input = "rounded border border-black/20 px-3 py-2 dark:border-white/30 dark:bg-transparent";
 const primary = "rounded bg-primary px-4 py-2 text-white hover:brightness-110 disabled:opacity-50";
@@ -97,6 +97,22 @@ export function DeleteGroupForm({ groupId, name }: { groupId: string; name: stri
     >
       <input type="hidden" name="groupId" value={groupId} />
       <button className="text-sm text-red-600 underline">Delete this group</button>
+    </form>
+  );
+}
+
+export function TransferOwnerForm({ groupId, userId, name, groupName }: { groupId: string; userId: string; name: string; groupName: string }) {
+  return (
+    <form
+      action={transferOwnership}
+      onSubmit={(e) => {
+        if (!confirm(`Make ${name} the owner of "${groupName}"? You will become a regular member and will no longer be able to manage or delete the group.`))
+          e.preventDefault();
+      }}
+    >
+      <input type="hidden" name="groupId" value={groupId} />
+      <input type="hidden" name="userId" value={userId} />
+      <button className="text-sm underline opacity-80">Make owner</button>
     </form>
   );
 }
