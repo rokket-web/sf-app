@@ -98,3 +98,23 @@ body {
   .splash-logo { animation-name: splash-fade; transform: none; }
   @keyframes splash-fade { from { opacity: 0; } to { opacity: 1; } }
 }
+
+/* App frame. Mobile: full screen. Desktop (lg+): a rounded box on a dark backdrop with a static side nav. */
+.app-shell { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.app-content { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+@media (min-width: 1024px) {
+  body {
+    height: 100vh;
+    overflow: hidden;
+    padding: 1.5rem;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 45%, #000), color-mix(in srgb, var(--primary) 20%, #000));
+  }
+  .app-shell {
+    flex-direction: row;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: var(--background);
+    box-shadow: 0 20px 60px rgb(0 0 0 / 0.45);
+  }
+  .app-content { overflow-y: auto; }
+}

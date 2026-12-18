@@ -37,8 +37,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <ClerkProvider signInFallbackRedirectUrl="/landing" signUpFallbackRedirectUrl="/landing">
           <Splash />
-          <Nav />
-          {children}
+          <div className="app-shell">
+            <Nav />
+            <div className="app-content">{children}</div>
+          </div>
         </ClerkProvider>
       </body>
     </html>

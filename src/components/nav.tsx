@@ -3,10 +3,11 @@ import { Show, UserButton } from "@clerk/nextjs";
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/lib/drizzle";
 import { getCurrentUser, getRealUser, getViewAs, impersonationEnabled, needsOnboarding } from "@/lib/current-user";
-import { users } from "@/db/schema";
+import { profiles, users } from "@/db/schema";
 import { stopViewAs } from "@/app/view-as/actions";
 import { ViewAsPicker } from "./view-as-picker";
 import { NavDrawer } from "./nav-drawer";
+import { SidebarLink } from "./sidebar-link";
 
 const ICONS = {
   results: <path d="M3 3v18h18M7 15v3M12 9v9M17 5v13" />,
@@ -36,7 +37,7 @@ const ICONS = {
 
 function NavLink({ href, icon, children }: { href: string; icon: keyof typeof ICONS; children: React.ReactNode }) {
   return (
-    <Link href={href}>
+    <SidebarLink href={href}>
       <svg
         width="20"
         height="20"
@@ -52,7 +53,7 @@ function NavLink({ href, icon, children }: { href: string; icon: keyof typeof IC
         {ICONS[icon]}
       </svg>
       {children}
-    </Link>
+    </SidebarLink>
   );
 }
 
@@ -76,50 +77,89 @@ export async function Nav() {
           .sort((a, b) => a.label.localeCompare(b.label))
       : [];
 
+  const myName = real
+    ? ((await db.query.profiles.findFirst({ where: eq(profiles.userId, real.id) }))?.displayName ?? real.email)
+    : null;
+
+  const links = (
+    <>
+      {user && !user.isAdmin && (
+        <>
+          <NavLink href="/results" icon="results">My Results</NavLink>
+          <NavLink href="/groups" icon="groups">Groups</NavLink>
+          <NavLink href="/profile" icon="settings">Settings</NavLink>
+        </>
+      )}
+      {user?.isAdmin && (
+        <>
+          <NavLink href="/groups" icon="groups">Groups</NavLink>
+          <NavLink href="/compare" icon="compare">Compare</NavLink>
+          <NavLink href="/profile" icon="profile">Profile</NavLink>
+          <NavLink href="/admin" icon="admin">Admin</NavLink>
+        </>
+      )}
+    </>
+  );
+
+  const banner = viewAs && (
+    <div className="flex flex-wrap items-center justify-center gap-3 bg-amber-400 px-4 py-1.5 text-sm text-black lg:flex-col lg:rounded lg:p-2 lg:text-center">
+      <span>
+        Viewing as <strong>{viewAs.target.profile?.displayName ?? viewAs.target.email}</strong> (you are signed in as{" "}
+        {viewAs.real.email})
+      </span>
+      <form action={stopViewAs}>
+        <button className="rounded bg-primary px-2 py-0.5 text-white hover:brightness-110">Switch back to admin</button>
+      </form>
+    </div>
+  );
+
   return (
     <>
-      {viewAs && (
-        <div className="flex flex-wrap items-center justify-center gap-3 bg-amber-400 px-4 py-1.5 text-sm text-black">
-          <span>
-            Viewing as <strong>{viewAs.target.profile?.displayName ?? viewAs.target.email}</strong> (you are signed in as{" "}
-            {viewAs.real.email})
-          </span>
-          <form action={stopViewAs}>
-            <button className="rounded bg-primary px-2 py-0.5 text-white hover:brightness-110">Switch back to admin</button>
-          </form>
-        </div>
-      )}
-      <header className="flex items-center justify-between gap-3 border-b-4 border-accent bg-primary px-4 py-2 text-white sm:px-6 sm:py-3">
-        <Link href="/" className="font-semibold !text-white">
+      {/* Mobile: full-width header with the hamburger drawer */}
+      <div className="lg:hidden">
+        {banner}
+        <header className="border-b-4 border-accent bg-primary text-white">
+          <div className="flex items-center justify-between gap-3 px-4 pt-3">
+            <Link href="/">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo-white.png" alt="OXYGEN" width={105} height={45} className="h-10 w-auto" />
+            </Link>
+            {myName && <span className="max-w-[55%] truncate text-sm opacity-90">{myName}</span>}
+          </div>
+          <div className="px-2 pb-1">
+            <NavDrawer>
+              {links}
+              {others.length > 0 && <ViewAsPicker users={others} />}
+              <Show when="signed-in">
+                <div className="px-2 py-2">
+                  <UserButton />
+                </div>
+              </Show>
+              <Show when="signed-out">
+                <NavLink href="/sign-in" icon="signin">Sign in</NavLink>
+              </Show>
+            </NavDrawer>
+          </div>
+        </header>
+      </div>
+
+      {/* Desktop: static side nav inside the boxed shell */}
+      <aside className="hidden w-60 shrink-0 flex-col gap-4 overflow-y-auto bg-primary p-4 text-white lg:flex">
+        <Link href="/" className="px-2 py-2 text-xl font-semibold tracking-wide !text-white">
           OXYGEN
         </Link>
-        <NavDrawer>
-          {user && !user.isAdmin && (
-            <>
-              <NavLink href="/results" icon="results">My Results</NavLink>
-              <NavLink href="/groups" icon="groups">Groups</NavLink>
-              <NavLink href="/profile" icon="settings">Settings</NavLink>
-            </>
-          )}
-          {user?.isAdmin && (
-            <>
-              <NavLink href="/groups" icon="groups">Groups</NavLink>
-              <NavLink href="/compare" icon="compare">Compare</NavLink>
-              <NavLink href="/profile" icon="profile">Profile</NavLink>
-              <NavLink href="/admin" icon="admin">Admin</NavLink>
-            </>
-          )}
-          {others.length > 0 && <ViewAsPicker users={others} />}
+        {banner}
+        <nav className="flex flex-1 flex-col gap-1 text-sm">{links}</nav>
+        {others.length > 0 && <ViewAsPicker users={others} />}
+        <div className="px-2">
           <Show when="signed-in">
-            <div className="px-2 py-2">
-              <UserButton />
-            </div>
+            <UserButton />
           </Show>
           <Show when="signed-out">
             <NavLink href="/sign-in" icon="signin">Sign in</NavLink>
           </Show>
-        </NavDrawer>
-      </header>
+        </div>
+      </aside>
     </>
   );
 }
