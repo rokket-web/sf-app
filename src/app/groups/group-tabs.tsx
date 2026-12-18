@@ -8,7 +8,7 @@ export function GroupTabs({ members, compass, manage }: { members: React.ReactNo
   const tabs = [
     { id: "members", label: "Group Members" },
     { id: "compass", label: "Compass" },
-    { id: "manage", label: "Manage Users" },
+    { id: "manage", label: "Manage Group" },
   ] as const;
 
   return (

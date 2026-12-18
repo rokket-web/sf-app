@@ -27,7 +27,7 @@ export function GroupCompass({ groupId, groupType, members, notShared }: { group
     <div className="space-y-4">
       {members.length === 0 ? (
         <p className="text-sm opacity-70">
-          No one in this group has shared their assessment with you yet. Open the Manage Users tab to see who can share.
+          No one in this group has shared their assessment with you yet. Open the Manage Group tab to see who can share.
         </p>
       ) : (
         <CompassBoard label="Group compass. Select a person to compare with them.">
