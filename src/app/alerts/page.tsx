@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/current-user";
 import { getAlerts } from "@/lib/alerts";
 import { respondToInvitation } from "../groups/actions";
-import { markAlertsSeen, openAlert } from "./actions";
+import { dismissNotice, markAlertsSeen, openAlert } from "./actions";
 
 const when = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
@@ -10,8 +10,8 @@ export default async function AlertsPage() {
   const me = await getCurrentUser();
   if (!me) redirect("/sign-in");
 
-  const { invites, shares, added, count } = await getAlerts(me);
-  const informational = shares.length + added.length;
+  const { invites, shares, added, notices, count } = await getAlerts(me);
+  const informational = shares.length + added.length + notices.length;
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 space-y-8 p-6">
@@ -46,6 +46,25 @@ export default async function AlertsPage() {
                   <button name="decision" value="decline" className="rounded border border-black/20 px-3 py-1 text-sm dark:border-white/30">
                     Decline
                   </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {notices.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-medium">Notices</h2>
+          <ul className="divide-y divide-black/10 dark:divide-white/20">
+            {notices.map((n) => (
+              <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <span>
+                  {n.message} <span className="text-sm opacity-70">· {when(n.createdAt)}</span>
+                </span>
+                <form action={dismissNotice}>
+                  <input type="hidden" name="id" value={n.id} />
+                  <button className="rounded border border-black/20 px-3 py-1 text-sm dark:border-white/30">Dismiss</button>
                 </form>
               </li>
             ))}

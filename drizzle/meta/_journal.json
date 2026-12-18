@@ -29,6 +29,13 @@
       "when": 1797029741257,
       "tag": "0003_onboarding_and_variants",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797617249954,
+      "tag": "0004_notifications",
+      "breakpoints": true
     }
   ]
 }

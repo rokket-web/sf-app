@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
-import { and, desc, eq, gt, ne } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, ne } from "drizzle-orm";
 import { db } from "./drizzle";
-import { groupMembers, invitations, resultAccessGrants } from "@/db/schema";
+import { groupMembers, invitations, notifications, resultAccessGrants } from "@/db/schema";
 
 export const ALERTS_SEEN_COOKIE = "sf_alerts_seen";
 export const ALERTS_DISMISSED_COOKIE = "sf_alerts_dismissed";
@@ -28,7 +28,7 @@ export async function getAlerts(user: { id: string; email: string }) {
   const since = await seenSince(user.id);
   const email = user.email.toLowerCase();
 
-  const [invites, shares, joins, accepted] = await Promise.all([
+  const [invites, shares, joins, accepted, notices] = await Promise.all([
     db.query.invitations.findMany({
       where: and(eq(invitations.inviteeEmail, email), eq(invitations.status, "pending")),
       with: { group: true, invitedBy: { with: { profile: true } } },
@@ -48,6 +48,10 @@ export async function getAlerts(user: { id: string; email: string }) {
       where: and(eq(invitations.inviteeEmail, email), ne(invitations.status, "pending")),
       columns: { groupId: true },
     }),
+    db.query.notifications.findMany({
+      where: and(eq(notifications.userId, user.id), isNull(notifications.dismissedAt)),
+      orderBy: desc(notifications.createdAt),
+    }),
   ]);
 
   // Joining by accepting an invitation was the user's own action, so it isn't an alert.
@@ -56,5 +60,11 @@ export async function getAlerts(user: { id: string; email: string }) {
   const added = joins.filter((j) => !answered.has(j.groupId) && !done.has(`g:${j.groupId}`));
   const sharesLeft = shares.filter((s) => !done.has(`s:${s.id}`));
 
-  return { invites, shares: sharesLeft, added, count: invites.length + sharesLeft.length + added.length };
+  return {
+    invites,
+    shares: sharesLeft,
+    added,
+    notices,
+    count: invites.length + sharesLeft.length + added.length + notices.length,
+  };
 }

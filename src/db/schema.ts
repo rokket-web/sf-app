@@ -109,6 +109,20 @@ export const resultAccessGrants = pgTable(
   (t) => [unique("result_access_owner_viewer_uq").on(t.ownerId, t.viewerId)],
 );
 
+// One-off notices for a user that can't be derived from other rows (e.g. a group that has since been deleted).
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    message: text("message").notNull(),
+    createdAt: createdAt(),
+    dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
+  },
+  (t) => [index("notifications_user_idx").on(t.userId)],
+);
+
 export const usersRelations = relations(users, ({ one }) => ({
   profile: one(profiles, { fields: [users.id], references: [profiles.userId] }),
   assessmentLink: one(assessmentLinks, { fields: [users.id], references: [assessmentLinks.userId] }),

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/drizzle";
 import { getCurrentUser } from "@/lib/current-user";
 import { getMembership, requireManager } from "@/lib/groups";
-import { groupMembers, groups, invitations, resultAccessGrants, users } from "@/db/schema";
+import { groupMembers, groups, invitations, notifications, resultAccessGrants, users } from "@/db/schema";
 
 export type GroupState = { ok: boolean; message: string } | null;
 
@@ -137,7 +137,29 @@ export async function deleteGroup(fd: FormData) {
   if (!me) return;
   const groupId = str(fd, "groupId");
   await requireManager(groupId, me);
-  await db.delete(groups).where(eq(groups.id, groupId));
+
+  const group = await db.query.groups.findFirst({
+    where: eq(groups.id, groupId),
+    with: { members: true, owner: { with: { profile: true } } },
+  });
+  if (group) {
+    // Tell every other member. The group (and its member rows) is about to disappear, so the notice has to be stored separately.
+    const by = me.id === group.ownerId ? (group.owner.profile?.displayName ?? group.owner.email) : "An administrator";
+    const recipients = group.members.filter((m) => m.userId !== me.id);
+    await db.transaction(async (tx) => {
+      if (recipients.length) {
+        await tx.insert(notifications).values(
+          recipients.map((m) => ({
+            userId: m.userId,
+            kind: "group_deleted",
+            message: `${by} deleted the group "${group.name}".`,
+          })),
+        );
+      }
+      await tx.delete(groups).where(eq(groups.id, groupId));
+    });
+  }
+  revalidatePath("/", "layout");
   redirect("/groups");
 }
 

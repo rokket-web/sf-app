@@ -2,9 +2,9 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/drizzle";
-import { resultAccessGrants } from "@/db/schema";
+import { notifications, resultAccessGrants } from "@/db/schema";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/current-user";
 import { ALERTS_DISMISSED_COOKIE, ALERTS_SEEN_COOKIE, dismissedKeys } from "@/lib/alerts";
@@ -18,6 +18,22 @@ export async function markAlertsSeen() {
     maxAge: 60 * 60 * 24 * 365,
     path: "/",
   });
+  await db
+    .update(notifications)
+    .set({ dismissedAt: new Date() })
+    .where(and(eq(notifications.userId, me.id), isNull(notifications.dismissedAt)));
+  revalidatePath("/", "layout");
+}
+
+export async function dismissNotice(fd: FormData) {
+  const me = await getCurrentUser();
+  if (!me) return;
+  const id = String(fd.get("id"));
+  if (!UUID.test(id)) return;
+  await db
+    .update(notifications)
+    .set({ dismissedAt: new Date() })
+    .where(and(eq(notifications.id, id), eq(notifications.userId, me.id)));
   revalidatePath("/", "layout");
 }
 
